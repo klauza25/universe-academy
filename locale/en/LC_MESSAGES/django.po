@@ -721,9 +721,6 @@ msgid "dossier(s) ouvert(s) au guichet : à valider avant encaissement."
 msgstr ""
 "record(s) opened at the front desk: validate before recording a payment."
 
-msgid "Net"
-msgstr "Net"
-
 msgid "Créée le"
 msgstr "Created on"
 
@@ -1445,9 +1442,6 @@ msgstr "Enrollment"
 
 msgid "Encaissé par"
 msgstr "Collected by"
-
-msgid "Net dû"
-msgstr "Net due"
 
 msgid "Total payé"
 msgstr "Total paid"
@@ -2523,9 +2517,6 @@ msgstr "%(n)s — Student"
 msgid "Modifier la fiche"
 msgstr "Edit record"
 
-msgid "Total dû"
-msgstr "Total due"
-
 msgid "Documents"
 msgstr "Documents"
 
@@ -2844,9 +2835,6 @@ msgstr "View users"
 
 msgid "Consultez l'état de votre dossier de bourse."
 msgstr "View the status of your scholarship record."
-
-msgid "Contrôle financier — %(m)s"
-msgstr "Financial control — %(m)s"
 
 msgid ""
 "Demande envoyée le %(d)s. Aucun accès n'est accordé avant la décision du "
@@ -3431,9 +3419,6 @@ msgstr ""
 
 msgid "%(c)s opération(s) correspondant aux critères"
 msgstr "%(c)s transaction(s) matching these criteria"
-
-msgid "%(c)s opération(s) validée(s) ce mois · toutes origines confondues"
-msgstr "%(c)s validated transaction(s) this month · all sources combined"
 
 msgid "%(c)s événement(s) correspondant aux critères"
 msgstr "%(c)s event(s) matching these criteria"
@@ -4844,9 +4829,6 @@ msgstr "Contact e-mail"
 msgid "Encaisser les mensualités"
 msgstr "Collect the monthly payments"
 
-msgid "Encaissés ce mois"
-msgstr "Collected this month"
-
 msgid "Feuille de suivi, cahier de texte et reçu."
 msgstr "Tracking sheet, class register and receipt."
 
@@ -5006,9 +4988,6 @@ msgstr "Current value"
 
 msgid "Validés"
 msgstr "Validated"
-
-msgid "Versés ce mois"
-msgstr "Paid out this month"
 
 msgid "Vous avez demandé à utiliser cette adresse pour votre compte %(nom)s."
 msgstr "You asked to use this address for your %(nom)s account."
@@ -5997,3 +5976,13 @@ msgstr "Paid during the period"
 
 msgid "Validées"
 msgstr "Validated"
+
+msgid "Admin Django"
+msgstr "Django admin"
+
+msgid ""
+"Un compte importé au même nom existe déjà avec des paiements (%(email)s). "
+"Rapprochez les deux comptes au secrétariat avant d'approuver."
+msgstr ""
+"An imported account with the same name already has payments (%(email)s). "
+"Reconcile both accounts at the front desk before approving."

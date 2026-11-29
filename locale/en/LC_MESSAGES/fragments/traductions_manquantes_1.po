@@ -15,6 +15,13 @@ msgstr ""
 msgid "%(c)s candidature(s) reçue(s)"
 msgstr "%(c)s application(s) received"
 
+msgid ""
+"Un compte importé au même nom existe déjà avec des paiements (%(email)s). "
+"Rapprochez les deux comptes au secrétariat avant d'approuver."
+msgstr ""
+"An imported account with the same name already has payments (%(email)s). "
+"Reconcile both accounts at the front desk before approving."
+
 msgid "%(c)s compte(s) enregistré(s)"
 msgstr "%(c)s registered account(s)"
 

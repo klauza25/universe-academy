@@ -26,6 +26,21 @@ class AdminDashboardTests(TestCase):
         self.assertIn('Chiffres clés', contenu)
         self.assertIn('Activité récente', contenu)
 
+    def test_lien_discret_vers_l_admin_django_reserve_au_superuser(self):
+        page = self.client.get(
+            reverse('core:dashboard:dashboard-router'), follow=True)
+
+        self.assertContains(page, reverse('admin:index'))
+        self.assertContains(page, 'Admin Django')
+
+        # Le rôle SUPER_ADMIN reste, mais sans le drapeau Django le lien disparaît.
+        self.admin.is_superuser = False
+        self.admin.save(update_fields=['is_superuser'])
+        page = self.client.get(
+            reverse('core:dashboard:dashboard-router'), follow=True)
+
+        self.assertNotContains(page, reverse('admin:index'))
+
     def test_la_page_de_connexion_admin_est_personnalisee(self):
         self.client.logout()
 

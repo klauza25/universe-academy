@@ -49,6 +49,9 @@ msgstr "Administration"
 msgid "Site public"
 msgstr "Public site"
 
+msgid "Admin Django"
+msgstr "Django admin"
+
 msgid "Bienvenue sur votre espace"
 msgstr "Welcome to your workspace"
 

@@ -34,6 +34,11 @@
             <a href="{% url 'core:dashboard:profile' %}" class="ua-nav-link">
                 {% icon "settings" %}<span>{% translate "Mon profil" %}</span>
             </a>
+            {% if request.user.is_superuser %}
+            <a href="{% url 'admin:index' %}" class="ua-nav-link" title="{% translate 'Admin Django' %}">
+                {% icon "shield" %}<span>{% translate "Admin Django" %}</span>
+            </a>
+            {% endif %}
             <form method="post" action="{% url 'core:logout' %}">
                 {% csrf_token %}
                 <button type="submit" class="ua-nav-link w-full text-left">
