@@ -1,0 +1,9 @@
+{
+  "appId": "com.universacademy.app",
+  "appName": "Universe Academy",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": ["*"]
+  }
+}

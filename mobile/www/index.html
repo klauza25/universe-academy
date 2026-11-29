@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f172a">
+    <title>Universe Academy — Connexion</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --ua-fond: #0f172a;
+            --ua-carte: #172033;
+            --ua-texte: #e8edf7;
+            --ua-muted: #9aa8c2;
+            --ua-brand: #38bdf8;
+            --ua-bordure: #2b3952;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+            background: radial-gradient(circle at 20% 0%, #1e3a5f 0%, var(--ua-fond) 55%);
+            color: var(--ua-texte);
+            font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .ua-carte {
+            width: min(100%, 460px);
+            padding: 28px;
+            background: var(--ua-carte);
+            border: 1px solid var(--ua-bordure);
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+        }
+        .ua-logo {
+            width: 54px;
+            height: 54px;
+            display: grid;
+            place-items: center;
+            margin-bottom: 18px;
+            border-radius: 16px;
+            background: rgba(56, 189, 248, .12);
+            color: var(--ua-brand);
+            font-size: 26px;
+            font-weight: 700;
+        }
+        h1 { margin: 0 0 8px; font-size: 1.4rem; }
+        p { margin: 0 0 20px; color: var(--ua-muted); }
+        label { display: block; margin-bottom: 8px; font-size: .85rem; font-weight: 600; }
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1px solid var(--ua-bordure);
+            border-radius: 14px;
+            background: #0d1526;
+            color: var(--ua-texte);
+            font: inherit;
+        }
+        input:focus { outline: 2px solid var(--ua-brand); outline-offset: 1px; }
+        button {
+            width: 100%;
+            margin-top: 14px;
+            padding: 14px 16px;
+            border: 0;
+            border-radius: 14px;
+            background: var(--ua-brand);
+            color: #06253a;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button.ua-secondaire {
+            background: transparent;
+            border: 1px solid var(--ua-bordure);
+            color: var(--ua-texte);
+        }
+        .ua-etat { min-height: 1.5em; margin-top: 14px; color: #fbbf24; font-size: .85rem; }
+        .ua-note { margin-top: 20px; font-size: .78rem; color: var(--ua-muted); }
+        [hidden] { display: none !important; }
+    </style>
+</head>
+<body>
+    <main class="ua-carte">
+        <div class="ua-logo" aria-hidden="true">UA</div>
+        <h1>Universe Academy</h1>
+        <p id="ua-intro">Indiquez l’adresse de votre établissement pour ouvrir votre espace.</p>
+
+        <form id="ua-form" novalidate hidden>
+            <label for="ua-url">Adresse du serveur</label>
+            <input id="ua-url" name="url" type="url" inputmode="url" autocomplete="url"
+                   spellcheck="false" placeholder="https://VOTRE-COMPTE.pythonanywhere.com"
+                   aria-describedby="ua-etat">
+            <button type="submit">Ouvrir mon espace</button>
+        </form>
+
+        <p id="ua-attente" hidden>Connexion en cours…</p>
+        <div class="ua-etat" id="ua-etat" role="status"></div>
+        <button type="button" class="ua-secondaire" id="ua-changer" hidden>Changer l’adresse</button>
+
+        <p class="ua-note">
+            Vos identifiants restent sur le serveur : l’application ne conserve que cette adresse sur le téléphone.
+        </p>
+    </main>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Laisser vide pour saisir l'adresse au premier lancement. Renseigner
+            // ici une URL fixes l'adresse pour une distribution encadrée.
+            var URL_PAR_DEFAUT = '';
+            var CLE = 'ua.mobile.server.url';
+            var form = document.getElementById('ua-form');
+            var input = document.getElementById('ua-url');
+            var intro = document.getElementById('ua-intro');
+            var attente = document.getElementById('ua-attente');
+            var etat = document.getElementById('ua-etat');
+            var changer = document.getElementById('ua-changer');
+            var memoire;
+
+            try { memoire = localStorage.getItem(CLE) || URL_PAR_DEFAUT; }
+            catch (e) { memoire = URL_PAR_DEFAUT; }
+
+            function nettoyer(valeur) {
+                if (!valeur) { return null; }
+                try {
+                    var url = new URL(valeur.trim());
+                    if (url.protocol !== 'https:' && url.protocol !== 'http:') { return null; }
+                    if (url.protocol === 'http:' &&
+                        url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+                        return null;
+                    }
+                    url.hash = '';
+                    return url.href.replace(/\/$/, '');
+                } catch (e) { return null; }
+            }
+
+            function afficherFormulaire(valeur) {
+                form.hidden = false;
+                attente.hidden = true;
+                changer.hidden = !valeur;
+                input.value = valeur || '';
+            }
+
+            changer.addEventListener('click', function () {
+                try { localStorage.removeItem(CLE); } catch (e) { /* stockage indisponible */ }
+                etat.textContent = '';
+                afficherFormulaire('');
+            });
+
+            form.addEventListener('submit', function (evenement) {
+                evenement.preventDefault();
+                var url = nettoyer(input.value);
+                if (!url) {
+                    etat.textContent = 'Adresse invalide : utilisez une adresse HTTPS (ou localhost pour les essais).';
+                    return;
+                }
+                try { localStorage.setItem(CLE, url); } catch (e) { /* navigation quand même */ }
+                window.location.replace(url);
+            });
+
+            var urlMemorisee = nettoyer(memoire);
+            if (urlMemorisee) {
+                intro.textContent = 'Ouverture de votre espace Universe Academy…';
+                attente.hidden = false;
+                changer.hidden = false;
+                window.setTimeout(function () { window.location.replace(urlMemorisee); }, 350);
+            } else {
+                afficherFormulaire('');
+            }
+        }());
+    </script>
+</body>
+</html>

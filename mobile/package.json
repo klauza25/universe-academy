@@ -1,0 +1,18 @@
+{
+  "name": "universe-academy-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Coque native Android/iOS pour l'espace Universe Academy (les données restent sur le serveur Django).",
+  "scripts": {
+    "sync": "cap sync",
+    "build:android": "cap build android",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0"
+  }
+}
