@@ -1340,6 +1340,78 @@ class PaymentEnrollmentFlowTests(AccountingTestBase):
         self.assertContains(page, 'name="period_month"')
         self.assertContains(page, 'name="period_year"')
 
+    def test_mode_mensuel_prefille_le_dossier_quand_un_seul_est_encaissable(self):
+        page = self.client.get(
+            reverse('core:dashboard:payment-create'),
+            {'mode': 'monthly', 'student': self.etudiant.pk},
+        )
+        self.assertEqual(page.status_code, 200)
+        self.assertTrue(page.context['enrollment_unique'])
+        self.assertEqual(
+            page.context['form'].initial.get('enrollment'), self.enrollment.pk)
+        self.assertContains(page, 'Encaisser un frais mensuel')
+        self.assertNotContains(page, 'name="enrollment"')
+
+    def test_mode_mensuel_avec_plusieurs_dossiers_exige_le_choix(self):
+        second = CourseSession.objects.create(
+            course=self.course,
+            starts_at=self.today - timedelta(days=5),
+            ends_at=self.today + timedelta(days=60),
+            schedule='Sam 08h-12h',
+            capacity=10,
+            status=CourseSession.Status.ACTIVE,
+        )
+        Enrollment.objects.create(
+            student=self.etudiant,
+            session=second,
+            status=Enrollment.Status.ACTIVE,
+            start_date=self.today,
+            tariff_amount=self.course.fee_amount,
+            net_amount=self.course.fee_amount,
+            registered_by=self.assistant,
+        )
+        page = self.client.get(
+            reverse('core:dashboard:payment-create'),
+            {'mode': 'monthly', 'student': self.etudiant.pk},
+        )
+        self.assertFalse(page.context['enrollment_unique'])
+        self.assertContains(page, 'name="enrollment"')
+
+    def test_mode_mensuel_sans_dossier_ne_pas_sauter_l_autre_choix(self):
+        other = self.make_student('sans.dossier2@test.local')
+        page = self.client.get(
+            reverse('core:dashboard:payment-create'),
+            {'mode': 'monthly', 'student': other.pk},
+        )
+        self.assertFalse(page.context['enrollment_unique'])
+        self.assertContains(page, 'name="enrollment"')
+        self.assertContains(page, 'Aucune inscription pour cet étudiant')
+
+    def test_mode_mensuel_auto_selectionne_le_dossier_unique(self):
+        response = self.client.post(
+            reverse('core:dashboard:payment-create'),
+            {
+                'mode': 'monthly',
+                'student': self.etudiant.pk,
+                'amount': '30000',
+                'method': Payment.Method.CASH,
+                'account': self.cash.pk,
+                'paid_at': self.local_datetime(),
+                'motif': Payment.Motif.MONTHLY,
+                'period_year': str(self.today.year),
+                'period_month': str(self.today.month),
+                'submission_key': 'test-month-auto-unique',
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        payment = Payment.objects.get(
+            submission_key='test-month-auto-unique')
+        self.assertEqual(payment.enrollment, self.enrollment)
+        self.assertEqual(payment.motif, Payment.Motif.MONTHLY)
+        self.assertEqual(payment.period_month, self.today.month)
+        self.assertEqual(payment.period_year, self.today.year)
+        self.assertTrue(payment.transaction_id is not None)
+
     def test_paiement_frais_d_inscription_sans_periode(self):
         response = self.client.post(
             reverse('core:dashboard:payment-create'),

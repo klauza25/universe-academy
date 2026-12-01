@@ -107,6 +107,8 @@
 
         {% for field in form %}
         {% if field.name != 'motif' and field.name != 'period_month' and field.name != 'period_year' %}
+        {% if field.name == 'enrollment' and mode == 'monthly' and enrollment_unique %}
+        {% else %}
         <div class="mb-4">
             <label for="{{ field.id_for_label }}">
                 {{ field.label }}{% if field.field.required %} <span style="color:#e11d48;">*</span>{% endif %}
@@ -122,6 +124,7 @@
             {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
             {{ field.errors }}
         </div>
+        {% endif %}
         {% endif %}
         {% endfor %}
 

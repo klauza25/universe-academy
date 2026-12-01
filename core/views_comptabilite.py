@@ -26,8 +26,9 @@ from .decorators import (
 from .forms import (
     CashAccountAdminForm, CashAccountForm, CashAdjustForm, CashClosureForm,
     CashCorrectionForm, CashResetForm, CashTransactionForm,
-    CounterEnrollmentForm, PaymentMonthsForm, StudentPaymentForm,
-    TransactionCategoryAdminForm, TransactionCategoryForm, mensualite_attendue,
+    CounterEnrollmentForm, PAYABLE_ENROLLMENT_STATUSES, PaymentMonthsForm,
+    StudentPaymentForm, TransactionCategoryAdminForm, TransactionCategoryForm,
+    mensualite_attendue,
 )
 from .models import (
     AccountStatus, AuditLog, CashAccount, CashClosure, CashTransaction,
@@ -787,6 +788,17 @@ def student_payment_create(request):
     initial['motif'] = (
         Payment.Motif.MONTHLY if mode == 'monthly' else Payment.Motif.ENROLLMENT
     )
+    # Simplification du parcours mensuel : avec un seul dossier encaissable, le
+    # paiement le cible directement — plus d'étape de sélection.
+    if mode == 'monthly' and initial.get('student'):
+        dossiers = list(Enrollment.objects.select_related(
+            'student', 'session__course',
+        ).filter(
+            student_id=initial['student'],
+            status__in=PAYABLE_ENROLLMENT_STATUSES,
+        ))
+        if len(dossiers) == 1:
+            initial['enrollment'] = dossiers[0].pk
 
     form = StudentPaymentForm(initial=initial, annee_academique=annee)
     counter_initial = {'student': student_param} if student_param else {}
@@ -890,7 +902,21 @@ def student_payment_create(request):
                     enrollment_id=enrollment.id,
                 )
     elif request.method == 'POST':
-        form = StudentPaymentForm(request.POST, annee_academique=annee)
+        post_data = request.POST.copy()
+        if (
+            (post_data.get('mode') or 'enrollment') == 'monthly'
+            and post_data.get('student')
+            and not post_data.get('enrollment')
+        ):
+            dossiers = list(Enrollment.objects.select_related(
+                'student', 'session__course',
+            ).filter(
+                student_id=post_data.get('student'),
+                status__in=PAYABLE_ENROLLMENT_STATUSES,
+            ))
+            if len(dossiers) == 1:
+                post_data['enrollment'] = str(dossiers[0].pk)
+        form = StudentPaymentForm(post_data, annee_academique=annee)
         if form.is_valid():
             enrollment = form.cleaned_data['enrollment']
             amount = form.cleaned_data['amount']
@@ -923,6 +949,12 @@ def student_payment_create(request):
         status=Enrollment.Status.CANCELLED,
     ).values_list('student_id', flat=True)
     selected_student = _student_from_id(student_param)
+    enrollment_unique = bool(
+        selected_student
+        and selected_student.enrollments.filter(
+            status__in=PAYABLE_ENROLLMENT_STATUSES,
+        ).count() == 1
+    )
     pending_enrollments = Enrollment.objects.none()
     if selected_student:
         pending_enrollments = (
@@ -956,6 +988,7 @@ def student_payment_create(request):
         ),
         'can_override_tariff': request.user.has_role('DIRECTION'),
         'mode': mode,
+        'enrollment_unique': enrollment_unique,
     })
 
 
