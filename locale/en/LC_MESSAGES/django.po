@@ -5704,3 +5704,18 @@ msgstr ""
 
 msgid "Étudiants du groupe"
 msgstr "Group students"
+
+msgid "%(nom)s a été ajouté au groupe %(groupe)s."
+msgstr "%(nom)s was added to the group %(groupe)s."
+
+msgid "Ajouter un groupe"
+msgstr "Add a group"
+
+msgid "Aucun autre groupe disponible pour cet étudiant."
+msgstr "No other group available for this student."
+
+msgid "Choisissez un groupe valide."
+msgstr "Choose a valid group."
+
+msgid "Inscrire cet étudiant à un autre groupe de formation."
+msgstr "Enrol this student in another training group."

@@ -15,7 +15,8 @@ from . import annee_academique
 from .decorators import business_write_required, enrollment_validation_required, role_required
 from .forms import (
     AvatarForm, EnrollmentForm, EnrollmentMonthlyPaymentForm,
-    NewEnrollmentForm, StudentDocumentForm, StudentEditForm, StudentForm,
+    NewEnrollmentForm, StudentDocumentForm, StudentEditForm,
+    StudentGroupForm, StudentForm,
 )
 from .models import (
     Course, CourseSession, Enrollment, Payment, Role, StudentDocument, User,
@@ -227,6 +228,13 @@ def student_detail(request, student_id):
                 ),
             })
 
+    can_add_group = (
+        not request.user.is_elevated
+        and request.user.has_any_role(*SECRETARIAT_ROLES)
+    )
+    add_group_form = (
+        StudentGroupForm(student=student) if can_add_group else None
+    )
     return render(request, 'dashboard/secretaire/student_detail.html', {
         'student': student,
         'enrollments': enrollments,
@@ -244,6 +252,12 @@ def student_detail(request, student_id):
         ),
         'doc_form': StudentDocumentForm(),
         'avatar_form': AvatarForm(),
+        'can_add_group': can_add_group,
+        'add_group_form': add_group_form,
+        'a_des_groupes': (
+            add_group_form.fields['session'].queryset.exists()
+            if add_group_form else False
+        ),
         'can_manage_documents': (
             not request.user.is_elevated
             and request.user.has_any_role('ASSISTANT_ADMIN', 'DIRECTION')
@@ -257,6 +271,64 @@ def student_detail(request, student_id):
             entity_type='User', entity_id=str(student.id),
         ).select_related('actor').order_by('-created_at')[:20],
     })
+
+
+@business_write_required(*SECRETARIAT_ROLES)
+def student_add_group(request, student_id):
+    """Ajoute rapidement un étudiant à un groupe depuis sa fiche.
+
+    Le geste crée une inscription active au tarif catalogue du groupe. Les
+    remises et modalités de paiement restent modifiables dans le dossier
+    d'inscription, comme pour une inscription créée au guichet.
+    """
+    student = get_object_or_404(_students_queryset(), id=student_id)
+    if request.method != 'POST':
+        return redirect('core:dashboard:student-detail',
+                        student_id=student.id)
+
+    form = StudentGroupForm(request.POST, student=student)
+    if not form.is_valid():
+        messages.error(request, _("Choisissez un groupe valide."))
+        return redirect('core:dashboard:student-detail',
+                        student_id=student.id)
+
+    session = form.cleaned_data['session']
+    enrollment, created = Enrollment.objects.get_or_create(
+        student=student,
+        session=session,
+        defaults={
+            'status': Enrollment.Status.ACTIVE,
+            'start_date': session.starts_at,
+            'monthly_tariff_amount': session.course.monthly_fee_amount,
+            'tariff_amount': session.course.fee_amount,
+            'discount_amount': 0,
+            'net_amount': session.course.fee_amount,
+            'registered_by': request.user,
+        },
+    )
+    if not created:
+        messages.info(
+            request, _("Cet étudiant est déjà inscrit à ce groupe."))
+        return redirect('core:dashboard:student-detail',
+                        student_id=student.id)
+
+    log_audit(
+        request, 'ENROLLMENT_CREATE', 'Enrollment', str(enrollment.id),
+        after={
+            'student': str(student.id),
+            'session': str(session.id),
+            'net': enrollment.net_amount,
+            'source': 'student-detail',
+        },
+    )
+    messages.success(
+        request,
+        _("%(nom)s a été ajouté au groupe %(groupe)s.") % {
+            'nom': student.display_label,
+            'groupe': session.display_name,
+        },
+    )
+    return redirect('core:dashboard:student-detail', student_id=student.id)
 
 
 @business_write_required(*SECRETARIAT_ROLES)

@@ -159,6 +159,60 @@ class StudentManagementTests(SecretariatTestBase):
         self.assertEqual(self.etudiant.phone, '+242060000888')
         self.assert_audited('STUDENT_EDIT', self.etudiant.pk)
 
+    def test_student_detail_offers_group_quick_add(self):
+        second_session = self.make_second_session()
+        response = self.client.get(
+            reverse('core:dashboard:student-detail', args=[self.etudiant.pk]))
+        self.assertEqual(response.status_code, 200)
+        form = response.context['add_group_form']
+        self.assertIsNotNone(form)
+        groupes = form.fields['session'].queryset
+        self.assertIn(second_session, groupes)
+        self.assertNotIn(self.session, groupes)
+        self.assertContains(response, "Ajouter un groupe")
+
+    def test_quick_add_creates_active_enrollment_at_catalogue_price(self):
+        second_session = self.make_second_session()
+        response = self.client.post(
+            reverse('core:dashboard:student-add-group',
+                    args=[self.etudiant.pk]),
+            {'session': second_session.pk},
+        )
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:student-detail', args=[self.etudiant.pk]),
+            fetch_redirect_response=False,
+        )
+        enrollment = Enrollment.objects.get(
+            student=self.etudiant, session=second_session)
+        self.assertEqual(enrollment.status, Enrollment.Status.ACTIVE)
+        self.assertEqual(enrollment.tariff_amount, self.course.fee_amount)
+        self.assertEqual(enrollment.discount_amount, 0)
+        self.assertEqual(enrollment.net_amount, self.course.fee_amount)
+        self.assertEqual(
+            enrollment.monthly_tariff_amount,
+            self.course.monthly_fee_amount,
+        )
+        self.assertEqual(enrollment.registered_by, self.secretaire)
+        self.assert_audited('ENROLLMENT_CREATE', enrollment.pk)
+
+    def test_quick_add_refuses_a_group_already_followed(self):
+        response = self.client.post(
+            reverse('core:dashboard:student-add-group',
+                    args=[self.etudiant.pk]),
+            {'session': self.session.pk},
+        )
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:student-detail', args=[self.etudiant.pk]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(
+            Enrollment.objects.filter(
+                student=self.etudiant, session=self.session).count(),
+            1,
+        )
+
     def test_student_detail_computes_totals(self):
         Payment.objects.create(
             enrollment=self.enrollment,

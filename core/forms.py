@@ -739,6 +739,23 @@ class StudentEditForm(forms.ModelForm):
         self.fields['birth_date'].input_formats = ['%Y-%m-%d']
 
 
+class StudentGroupForm(forms.Form):
+    """Ajout rapide d'un étudiant à un groupe depuis sa fiche."""
+
+    session = forms.ModelChoiceField(
+        label=_("Groupe"),
+        queryset=CourseSession.objects.none(),
+        widget=forms.Select(attrs={'class': INPUT_CLASS}),
+    )
+
+    def __init__(self, *args, student=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        groupes = enrollable_sessions()
+        if student is not None:
+            groupes = groupes.exclude(enrollments__student=student)
+        self.fields['session'].queryset = groupes.distinct()
+
+
 class EnrollmentForm(forms.ModelForm):
     class Meta:
         model = Enrollment

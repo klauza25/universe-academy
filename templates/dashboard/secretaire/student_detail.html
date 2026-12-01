@@ -91,6 +91,24 @@
                 </tbody>
             </table>
         </div>
+        {% if can_add_group %}
+        <div class="mt-5 pt-4" style="border-top:1px solid var(--ua-line);">
+            <h3 class="text-sm font-semibold mb-1">{% translate "Ajouter un groupe" %}</h3>
+            {% if a_des_groupes %}
+            <p class="text-xs ua-muted mb-3">{% translate "Inscrire cet étudiant à un autre groupe de formation." %}</p>
+            <form method="post" action="{% url 'core:dashboard:student-add-group' student.id %}" class="flex flex-col sm:flex-row sm:items-end gap-3">
+                {% csrf_token %}
+                <div class="flex-1 min-w-0">
+                    <label for="{{ add_group_form.session.id_for_label }}" class="block text-xs ua-muted mb-1">{{ add_group_form.session.label }}</label>
+                    {{ add_group_form.session }}
+                </div>
+                <button type="submit" class="ua-btn ua-btn-primary">{% icon "user-plus" %} {% translate "Ajouter" %}</button>
+            </form>
+            {% else %}
+            <p class="text-xs ua-muted mt-2">{% translate "Aucun autre groupe disponible pour cet étudiant." %}</p>
+            {% endif %}
+        </div>
+        {% endif %}
     </section>
 </div>
 

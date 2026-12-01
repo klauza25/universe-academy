@@ -120,6 +120,7 @@ dashboard_urlpatterns = [
     path('secretaire/etudiants/', views_secretariat.student_list, name='student-list'),
     path('secretaire/etudiants/nouveau/', views_secretariat.student_create, name='student-create'),
     path('secretaire/etudiants/<uuid:student_id>/', views_secretariat.student_detail, name='student-detail'),
+    path('secretaire/etudiants/<uuid:student_id>/groupes/ajouter/', views_secretariat.student_add_group, name='student-add-group'),
     path('secretaire/etudiants/<uuid:student_id>/modifier/', views_secretariat.student_edit, name='student-edit'),
     path('secretaire/etudiants/<uuid:student_id>/photo/', views_secretariat.student_avatar, name='student-avatar'),
     path('secretaire/etudiants/<uuid:student_id>/documents/', views_secretariat.student_document_upload, name='student-document-upload'),

@@ -9,6 +9,21 @@ msgstr ""
 msgid "%(c)s formation(s) au catalogue et %(s)s groupe(s) de formation."
 msgstr "%(c)s course(s) in the catalogue and %(s)s training group(s)."
 
+msgid "%(nom)s a été ajouté au groupe %(groupe)s."
+msgstr "%(nom)s was added to the group %(groupe)s."
+
+msgid "Ajouter un groupe"
+msgstr "Add a group"
+
+msgid "Aucun autre groupe disponible pour cet étudiant."
+msgstr "No other group available for this student."
+
+msgid "Choisissez un groupe valide."
+msgstr "Choose a valid group."
+
+msgid "Inscrire cet étudiant à un autre groupe de formation."
+msgstr "Enrol this student in another training group."
+
 msgid "%(s)s groupe(s) à animer et %(n)s étudiant(s) inscrit(s)."
 msgstr "%(s)s group(s) to lead and %(n)s enrolled student(s)."
 
