@@ -1,0 +1,70 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# Mot de passe oublié — pages publiques et e-mail
+msgid "Au moins 8 caractères, ni trop simple ni trop proche de vos informations personnelles."
+msgstr "At least 8 characters, not too simple and not too close to your personal information."
+
+msgid "Ce lien de réinitialisation n'est plus valide : il a peut-être déjà été utilisé ou a expiré. Demandez-en un nouveau."
+msgstr "This reset link is no longer valid: it may have already been used or has expired. Request a new one."
+
+msgid "Ce lien est valable 3 jours et ne peut servir qu'une fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste valable."
+msgstr "This link is valid for 3 days and can only be used once. If you did not make this request, ignore this email: your current password remains valid."
+
+msgid "Choisissez un nouveau mot de passe"
+msgstr "Choose a new password"
+
+msgid "Choisissez un nouveau mot de passe sur"
+msgstr "Choose a new password on"
+
+msgid "Demande de réinitialisation du mot de passe envoyée sur"
+msgstr "Password reset request sent on"
+
+msgid "Demande envoyée"
+msgstr "Request sent"
+
+msgid "Demander un nouveau lien"
+msgstr "Request a new link"
+
+msgid "Envoyer le lien"
+msgstr "Send the link"
+
+msgid "Indiquez l'adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe."
+msgstr "Enter the email address of your account: we will send you a link to choose a new password."
+
+msgid "Le lien est valable 3 jours et ne peut servir qu'une fois."
+msgstr "The link is valid for 3 days and can only be used once."
+
+msgid "Lien invalide"
+msgstr "Invalid link"
+
+msgid "Mot de passe modifié"
+msgstr "Password changed"
+
+msgid "Mot de passe oublié"
+msgstr "Forgot password"
+
+msgid "Pour choisir un nouveau mot de passe, ouvrez ce lien :"
+msgstr "To choose a new password, open this link:"
+
+msgid "Recevez un lien pour choisir un nouveau mot de passe sur"
+msgstr "Receive a link to choose a new password on"
+
+msgid "Retour à la connexion"
+msgstr "Back to login"
+
+msgid "Si un compte correspond à cette adresse, un e-mail contenant un lien de réinitialisation vient d'être envoyé. Pensez à vérifier les indésirables."
+msgstr "If an account matches this address, an email containing a reset link has just been sent. Remember to check your spam folder."
+
+msgid "Votre mot de passe a été modifié sur"
+msgstr "Your password has been changed on"
+
+msgid "Votre nouveau mot de passe est enregistré. Vous pouvez maintenant vous connecter avec celui-ci."
+msgstr "Your new password has been saved. You can now log in with it."
+
+msgid "Vous recevez ce message parce qu'une réinitialisation du mot de passe a été demandée pour votre compte sur"
+msgstr "You are receiving this message because a password reset was requested for your account on"

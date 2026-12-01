@@ -17,16 +17,15 @@ from core.tests.base import BusinessTestBase
 
 
 class DureesNotificationsTest(SimpleTestCase):
-    """Le popup reste bref et le son s'arrête avec lui, sans secret côté JS."""
+    """Le popup reste lisible 20 s et le son s'arrête avec lui, sans secret côté JS."""
 
     def test_les_durees_demandees_sont_dans_le_script(self):
         source = (Path(settings.BASE_DIR) / 'static' / 'js'
                   / 'notifications.js').read_text(encoding='utf-8')
 
-        self.assertIn('const DUREE_TOAST = 2500;', source)
+        self.assertIn('const DUREE_TOAST = 20000;', source)
         self.assertIn('const DUREE_SONNERIE = 3000;', source)
-        self.assertNotIn('success: 12000', source)
-        self.assertNotIn('DUREE_SONNERIE = 8000', source)
+        self.assertNotIn('const DUREE_TOAST = 2500;', source)
 
 
 class ContrasteSombreTest(SimpleTestCase):

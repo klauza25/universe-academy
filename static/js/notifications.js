@@ -10,10 +10,10 @@
 
     const CLE_SON = 'ua-son';
     const MAXI = 5;
-    // Le popup disparaît 2,5 s après son apparition, fondu compris ; la
-    // sonnerie s'arrête à 3 s. Ces deux durées sont volontairement courtes :
-    // une carte déjà lue ne doit pas rester en travers de l'écran.
-    const DUREE_TOAST = 2500;
+    // Le popup disparaît 20 s après son apparition, fondu compris ; la
+    // sonnerie s'arrête à 3 s. Le texte reste donc lisible le temps de le
+    // lire, sans rester indéfiniment en travers de l'écran.
+    const DUREE_TOAST = 20000;
     const DUREE_SORTIE = 300; // doit rester égal au Timeout de disparaitre()
     const DUREE = {
         success: DUREE_TOAST,
