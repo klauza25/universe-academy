@@ -239,50 +239,14 @@ msgstr "Hold Ctrl (or Cmd) to select multiple trainers."
 msgid "La date de fin doit suivre la date de début."
 msgstr "The end date must be after the start date."
 
-msgid "L'heure de fin doit suivre le début."
-msgstr "The end time must be after the start time."
-
-msgid "Renseignez l'heure réelle de début pour une séance réalisée."
-msgstr "Enter the actual start time for a completed session."
-
 msgid "Cette leçon n'appartient pas au module choisi."
 msgstr "This lesson does not belong to the selected module."
 
 msgid "Date"
 msgstr "Date"
 
-msgid "Heure de début"
-msgstr "Start time"
-
-msgid "Heure de fin"
-msgstr "End time"
-
-msgid "Notions enseignées"
-msgstr "Topics taught"
-
-msgid "Nombre d'apprenants"
-msgstr "Number of learners"
-
-msgid "Statut de la séance"
-msgstr "Session status"
-
-msgid "Ex : les composants d'un ordinateur"
-msgstr "Ex: the components of a computer"
-
-msgid "Observations, matériel, incident…"
-msgstr "Notes, equipment, incident…"
-
-msgid ""
-"Une séance est déjà enregistrée à cette date et à cette heure pour ce "
-"groupe."
-msgstr ""
-"A session is already recorded at this date and time for this class group."
-
 msgid "Notions retenues"
 msgstr "Topics learned"
-
-msgid "Difficultés rencontrées"
-msgstr "Difficulties encountered"
 
 msgid "J'étais présent à cette séance"
 msgstr "I attended this session"
@@ -295,15 +259,6 @@ msgstr "End time attended"
 
 msgid "Ce que j'ai appris pendant cette séance"
 msgstr "What I learned during this session"
-
-msgid "Ce que je n'ai pas compris"
-msgstr "What I did not understand"
-
-msgid "Remarque, question pour le formateur…"
-msgstr "Remark, question for the trainer…"
-
-msgid "L'heure de fin suivie doit être après l'heure de début."
-msgstr "The end time attended must be after the start time."
 
 msgid "Joignez un fichier ou saisissez un contenu HTML."
 msgstr "Attach a file or enter HTML content."
@@ -1036,38 +991,11 @@ msgstr "Active programs"
 msgid "Catalogue"
 msgstr "Catalog"
 
-msgid "Séances documentées"
-msgstr "Documented sessions"
-
-msgid "Comptes rendus"
-msgstr "Session reports"
-
-msgid "Sur les séances"
-msgstr "Across sessions"
-
-msgid "Déclarées"
-msgstr "Reported"
-
-msgid "Sans sujet"
-msgstr "No topic"
-
 msgid "Horaires à définir"
 msgstr "Schedule to be defined"
 
-msgid "Aucune séance planifiée."
-msgstr "No planned session."
-
-msgid "Derniers comptes rendus"
-msgstr "Latest session reports"
-
-msgid "Aucun compte rendu."
-msgstr "No session report."
-
 msgid "Modules"
 msgstr "Modules"
-
-msgid "Leçons"
-msgstr "Lessons"
 
 msgid "Absences"
 msgstr "Absences"
@@ -1172,9 +1100,6 @@ msgstr "%(d)s months"
 
 msgid "Aucune formation au catalogue"
 msgstr "No program in the catalog"
-
-msgid "Sessions en cours"
-msgstr "Ongoing class groups"
 
 msgid "Encadrement et remplissage"
 msgstr "Teaching staff and enrollment"
@@ -1565,20 +1490,11 @@ msgstr "My dashboard"
 msgid "Groupes"
 msgstr "Class groups"
 
-msgid "Séances"
-msgstr "Sessions"
-
-msgid "Cahier de texte"
-msgstr "Class register"
-
 msgid "Présences"
 msgstr "Attendance"
 
 msgid "Ressources"
 msgstr "Resources"
-
-msgid "Progression"
-msgstr "Progress"
 
 msgid "Programmes"
 msgstr "Programs"
@@ -1619,12 +1535,6 @@ msgstr "Most absent students"
 msgid "Aucune absence sur la période."
 msgstr "No absence over the period."
 
-msgid "Présences du %(d)s"
-msgstr "Attendance for %(d)s"
-
-msgid "Retour à la séance"
-msgstr "Back to the session"
-
 msgid "Inscrits"
 msgstr "Enrolled"
 
@@ -1642,12 +1552,6 @@ msgstr "late arrivals"
 
 msgid "justifiés"
 msgstr "excused"
-
-msgid "Heure d'arrivée"
-msgstr "Arrival time"
-
-msgid "Motif d'absence"
-msgstr "Absence reason"
 
 msgid "Observation"
 msgstr "Observation"
@@ -1671,14 +1575,8 @@ msgstr ""
 msgid "Groupes de formation"
 msgstr "Training class groups"
 
-msgid "Périodes, capacités et formateurs affectés à chaque groupe."
-msgstr "Periods, capacity and trainers assigned to each class group."
-
 msgid "Formation, horaires…"
 msgstr "Program, schedule…"
-
-msgid "Planifier"
-msgstr "Plan"
 
 msgid "Aucun formateur affecté"
 msgstr "No trainer assigned"
@@ -1725,44 +1623,14 @@ msgstr "Modules and lessons per program."
 msgid "Ajouter un module"
 msgstr "Add a module"
 
-msgid "Module"
-msgstr "Module"
-
-msgid "Leçon"
-msgstr "Lesson"
-
 msgid "Aucun module pour cette formation."
 msgstr "No module for this program."
 
 msgid "Aucune formation accessible."
 msgstr "No accessible program."
 
-msgid "Progression des programmes"
-msgstr "Program progress"
-
-msgid "Heures prévues, heures réalisées et séances terminées."
-msgstr "Planned hours, delivered hours and completed sessions."
-
-msgid "Réalisées"
-msgstr "Delivered"
-
 msgid "Heures prévues"
 msgstr "Planned hours"
-
-msgid "Heures réalisées"
-msgstr "Delivered hours"
-
-msgid "Restantes"
-msgstr "Remaining"
-
-msgid "Leçons terminées"
-msgstr "Completed lessons"
-
-msgid "Dernier point"
-msgstr "Latest update"
-
-msgid "Aucune séance pour ces critères."
-msgstr "No session for these criteria."
 
 msgid "Nouvelle ressource"
 msgstr "New resource"
@@ -1840,223 +1708,14 @@ msgstr "Read"
 msgid "Aucune ressource pour ces critères."
 msgstr "No resource for these criteria."
 
-msgid "Séance %(d)s"
-msgstr "Session %(d)s"
-
-msgid "Présences enregistrées (%(n)s)"
-msgstr "Recorded attendance (%(n)s)"
-
-msgid "%(p)s présent(s) · %(a)s absent(s) · %(l)s retard(s) · %(e)s excusé(s)"
-msgstr "%(p)s present · %(a)s absent · %(l)s late · %(e)s excused"
-
-msgid "Fiches des apprenants (%(n)s)"
-msgstr "Learner sheets (%(n)s)"
-
-msgid "Gérer les présences"
-msgstr "Manage attendance"
-
-msgid "Durée prévue"
-msgstr "Planned duration"
-
-msgid "Durée réalisée"
-msgstr "Actual duration"
-
-msgid "étudiants"
-msgstr "students"
-
-msgid "Groupe / session"
-msgstr "Class group / session"
-
-msgid "Début prévu / réel"
-msgstr "Planned / actual start"
-
-msgid "Fin prévue / réelle"
-msgstr "Planned / actual end"
-
-msgid "Compte rendu par"
-msgstr "Report by"
-
-msgid "Contenu terminé"
-msgstr "Completed content"
-
-msgid "Contenu restant"
-msgstr "Remaining content"
-
-msgid "Prochaine séance"
-msgstr "Next session"
-
-msgid "Commentaires"
-msgstr "Comments"
-
-msgid "Compte rendu pédagogique"
-msgstr "Teaching report"
-
-msgid "Consultation seule : vous n'êtes pas affecté à cette session."
-msgstr "Read-only: you are not assigned to this session."
-
 msgid "Arrivée"
 msgstr "Arrival"
-
-msgid "Aucune présence enregistrée pour cette séance."
-msgstr "No attendance recorded for this session."
-
-msgid "Historique de la séance"
-msgstr "Session history"
-
-msgid "Création du compte rendu et pointage des présences."
-msgstr "Report creation and attendance check-in."
-
-msgid "Aucun événement d'audit pour cette séance."
-msgstr "No audit event for this session."
-
-msgid "Notions retenues et difficultés déclarées après le cours."
-msgstr "Concepts learned and difficulties reported after class."
-
-msgid "Apprenant"
-msgstr "Learner"
-
-msgid "Mise à jour"
-msgstr "Updated"
-
-msgid "Aucune fiche remplie par les apprenants pour cette séance."
-msgstr "No learner sheet filled in for this session."
-
-msgid "Nouvelle séance"
-msgstr "New session"
-
-msgid "Planifier une séance"
-msgstr "Plan a session"
-
-msgid "Enregistrer la séance"
-msgstr "Save the session"
-
-msgid "Séances et comptes rendus"
-msgstr "Sessions and reports"
-
-msgid "Séances planifiées, réalisées, annulées ou reportées."
-msgstr "Scheduled, delivered, cancelled or postponed sessions."
-
-msgid "Sujet, formation, contenu…"
-msgstr "Topic, program, content…"
 
 msgid "Session"
 msgstr "Session"
 
-msgid "Module / leçon"
-msgstr "Module / lesson"
-
-msgid "Sujet"
-msgstr "Topic"
-
-msgid "Prévu"
-msgstr "Planned"
-
-msgid "Réalisé"
-msgstr "Delivered"
-
-msgid "Modifier une ligne"
-msgstr "Edit an entry"
-
-msgid "Modifier la séance"
-msgstr "Edit the session"
-
-msgid ""
-"Une ligne par cours : date, heures, notions enseignées, nombre d'apprenants "
-"et observations."
-msgstr ""
-"One line per class: date, hours, concepts taught, number of learners and "
-"observations."
-
-msgid "Formation, filière…"
-msgstr "Program, field of study…"
-
-msgid "Horaire non défini"
-msgstr "Schedule not set"
-
-msgid "Filière / domaine"
-msgstr "Field of study / area"
-
-msgid "Formateur(s)"
-msgstr "Trainer(s)"
-
-msgid "Non affecté"
-msgstr "Unassigned"
-
 msgid "Ouvrir"
 msgstr "Open"
-
-msgid "Imprimer"
-msgstr "Print"
-
-msgid "Aucune formation ne correspond à cette recherche."
-msgstr "No program matches this search."
-
-msgid "Total : %(n)s séance(s)"
-msgstr "Total: %(n)s session(s)"
-
-msgid "Édité le %(d)s"
-msgstr "Issued on %(d)s"
-
-msgid "Retour au cahier"
-msgstr "Back to the register"
-
-msgid "Filière"
-msgstr "Field of study"
-
-msgid "Classe"
-msgstr "Class"
-
-msgid "Dates"
-msgstr "Dates"
-
-msgid "Heures"
-msgstr "Hours"
-
-msgid "Aucune séance enregistrée pour cette classe."
-msgstr "No session recorded for this class."
-
-msgid "Heures assurées"
-msgstr "Hours delivered"
-
-msgid "Apprenants"
-msgstr "Learners"
-
-msgid "Notions saisies"
-msgstr "Concepts entered"
-
-msgid "lignes du cahier"
-msgstr "register lines"
-
-msgid "cumul"
-msgstr "total"
-
-msgid "cumul des présences"
-msgstr "total attendance"
-
-msgid "séances renseignées"
-msgstr "sessions filled in"
-
-msgid "Ajouter la séance du jour"
-msgstr "Add today's session"
-
-msgid ""
-"Consultation seule : seuls le formateur affecté, le responsable pédagogique "
-"et la direction peuvent remplir le cahier de texte."
-msgstr ""
-"Read-only: only the assigned trainer, the academic manager and the direction"
-" can fill in the class register."
-
-msgid "Aucune séance enregistrée pour cette formation."
-msgstr "No session recorded for this program."
-
-msgid "%(n)s étudiant(s) inscrit(s)"
-msgstr "%(n)s enrolled student(s)"
-
-msgid "Mes sessions"
-msgstr "My sessions"
-
-msgid "Retour aux sessions"
-msgstr "Back to the sessions"
 
 msgid "Date de la séance"
 msgstr "Session date"
@@ -2064,20 +1723,11 @@ msgstr "Session date"
 msgid "Feuille de présence"
 msgstr "Attendance sheet"
 
-msgid "Aucun étudiant inscrit à cette session"
-msgstr "No student enrolled in this session"
-
-msgid "%(s)s session(s) à animer et %(n)s étudiant(s) inscrit(s)."
-msgstr "%(s)s training session(s) to run and %(n)s enrolled student(s)."
-
 msgid "%(a)s / %(b)s inscrits"
 msgstr "%(a)s of %(b)s enrolled"
 
 msgid "%(n)s places prises"
 msgstr "%(n)s seats taken"
-
-msgid "Vos sessions de formation"
-msgstr "Your training sessions"
 
 msgid "Mes ressources"
 msgstr "My resources"
@@ -2085,32 +1735,8 @@ msgstr "My resources"
 msgid "Étudiants suivis"
 msgstr "Students followed"
 
-msgid "Heures restantes"
-msgstr "Remaining hours"
-
-msgid "Planifiées ou en cours"
-msgstr "Planned or ongoing"
-
 msgid "Inscriptions actives"
 msgstr "Active enrollments"
-
-msgid "Comptes rendus validés"
-msgstr "Validated reports"
-
-msgid "Sur les séances planifiées"
-msgstr "Over scheduled sessions"
-
-msgid "Planning du jour"
-msgstr "Today's schedule"
-
-msgid "Aucune séance planifiée aujourd'hui."
-msgstr "No session scheduled today."
-
-msgid "Prochaines séances"
-msgstr "Upcoming sessions"
-
-msgid "Aucune séance à venir."
-msgstr "No upcoming session."
 
 msgid "Absences récentes"
 msgstr "Recent absences"
@@ -2129,9 +1755,6 @@ msgstr "To be defined"
 
 msgid "Période"
 msgstr "Period"
-
-msgid "Saisie rapide"
-msgstr "Quick entry"
 
 msgid "Aucune session ne vous est attribuée pour le moment."
 msgstr "No session is assigned to you at the moment."
@@ -2694,13 +2317,6 @@ msgstr "Approve"
 msgid "Approuvées"
 msgstr "Approved"
 
-msgid ""
-"Après chaque séance, notez les notions retenues, vos difficultés et vos "
-"observations. Le formateur peut les consulter."
-msgstr ""
-"After each session, note the concepts learned, your difficulties and your "
-"observations. The trainer can view them."
-
 msgid "Attribué : %(r)s"
 msgstr "Assigned: %(r)s"
 
@@ -2731,9 +2347,6 @@ msgstr "No access request"
 msgid "Aucune demande en attente"
 msgstr "No requests pending"
 
-msgid "Aucune fiche remplie pour cette formation."
-msgstr "No sheet filled in for this program."
-
 msgid "Aucune formation en cours"
 msgstr "No program in progress"
 
@@ -2754,9 +2367,6 @@ msgstr "No active class group."
 
 msgid "Aucune sortie validée pour ces critères."
 msgstr "No validated exit for these criteria."
-
-msgid "Aucune séance réalisée pour ces critères."
-msgstr "No delivered session for these criteria."
 
 msgid "Aucune transaction enregistrée"
 msgstr "No transaction recorded"
@@ -2797,12 +2407,6 @@ msgstr "Applications to process"
 msgid "Catalogue en cours"
 msgstr "Current catalog"
 
-msgid ""
-"Ces informations sont visibles par le formateur de la séance et l'équipe "
-"pédagogique."
-msgstr ""
-"This information is visible to the session trainer and the academic team."
-
 msgid "Changer le statut"
 msgstr "Change status"
 
@@ -2826,9 +2430,6 @@ msgstr ""
 
 msgid "Consulter"
 msgstr "View"
-
-msgid "Consulter / modifier"
-msgstr "View / edit"
 
 msgid "Consulter les utilisateurs"
 msgstr "View users"
@@ -2863,9 +2464,6 @@ msgstr "Recently created accounts"
 
 msgid "Derniers paiements"
 msgstr "Recent payments"
-
-msgid "Dernière mise à jour : %(d)s"
-msgstr "Last updated: %(d)s"
 
 msgid "Destination"
 msgstr "Destination"
@@ -2909,9 +2507,6 @@ msgstr "Awaiting validation"
 msgid "Encadrants actifs"
 msgstr "Active supervisors"
 
-msgid "Enregistrer ma fiche"
-msgstr "Save my sheet"
-
 msgid "Enregistrée par"
 msgstr "Recorded by"
 
@@ -2930,24 +2525,6 @@ msgstr "Validated entries − exits"
 msgid "Examiner"
 msgstr "Review"
 
-msgid "Feuille de suivi"
-msgstr "Tracking sheet"
-
-msgid "Feuille de suivi de l'apprenant"
-msgstr "Learner tracking sheet"
-
-msgid "Feuille imprimable"
-msgstr "Printable sheet"
-
-msgid "Feuille imprimable de la formation"
-msgstr "Printable sheet for the program"
-
-msgid "Fiche de cours"
-msgstr "Class sheet"
-
-msgid "Fiches remplies"
-msgstr "Sheets filled in"
-
 msgid "Finances"
 msgstr "Finances"
 
@@ -2957,9 +2534,6 @@ msgstr "Finances — balances per cash account"
 msgid "Formateurs actifs"
 msgstr "Active trainers"
 
-msgid "Formation / notions"
-msgstr "Program / concepts"
-
 msgid "Formation%(fp)s"
 msgstr "Program%(fp)s"
 
@@ -2968,9 +2542,6 @@ msgstr "Programs in progress"
 
 msgid "Gérer les utilisateurs"
 msgstr "Manage users"
-
-msgid "Heures suivies"
-msgstr "Hours attended"
 
 msgid "Historique de toutes les actions"
 msgstr "History of all actions"
@@ -3009,9 +2580,6 @@ msgid ""
 msgstr ""
 "The administrator has full read access to every module of the institution."
 
-msgid "La séance"
-msgstr "The session"
-
 msgid "Le solde des caisses ci-contre porte sur toutes les périodes."
 msgstr "The cash account balances shown here cover all periods."
 
@@ -3024,23 +2592,11 @@ msgstr "The 6 most recent enrollments"
 msgid "Libellé / tiers"
 msgstr "Label / party"
 
-msgid "Ma fiche"
-msgstr "My sheet"
-
-msgid "Ma fiche enregistrée"
-msgstr "My saved sheet"
-
-msgid "Ma présence"
-msgstr "My attendance"
-
 msgid "Mes cours & ressources"
 msgstr "My courses & resources"
 
 msgid "Mes cours et ressources"
 msgstr "My courses and resources"
-
-msgid "Mes fiches de cours"
-msgstr "My class sheets"
 
 msgid "Mes formations"
 msgstr "My programs"
@@ -3069,14 +2625,8 @@ msgstr "No"
 msgid "Non catégorisé"
 msgstr "Uncategorized"
 
-msgid "Non pointée"
-msgstr "Not marked"
-
 msgid "Note interne"
 msgstr "Internal note"
-
-msgid "Notion, formation, sujet…"
-msgstr "Concept, program, topic…"
 
 msgid "Nouvelles inscriptions"
 msgstr "New enrollments"
@@ -3126,9 +2676,6 @@ msgstr "Study project"
 msgid "Prospects en base"
 msgstr "Prospects in the database"
 
-msgid "Présence"
-msgstr "Attendance"
-
 msgid "Pédagogie"
 msgstr "Academics"
 
@@ -3147,18 +2694,6 @@ msgstr "Rejected"
 msgid "Relevés validés"
 msgstr "Validated transcripts"
 
-msgid "Remplie"
-msgstr "Filled in"
-
-msgid "Remplies"
-msgstr "Filled in"
-
-msgid "Remplir"
-msgstr "Fill in"
-
-msgid "Remplir ma fiche"
-msgstr "Fill in my sheet"
-
 msgid ""
 "Remplissez le formulaire ci-dessous et joignez les documents demandés. Les "
 "champs marqués d'un astérisque sont obligatoires."
@@ -3174,9 +2709,6 @@ msgstr "Outstanding balance"
 
 msgid "Retour à la liste"
 msgstr "Back to list"
-
-msgid "Retour à mes fiches"
-msgstr "Back to my sheets"
 
 msgid "Reçu %(r)s"
 msgstr "Receipt %(r)s"
@@ -3255,9 +2787,6 @@ msgstr "Track an application"
 
 msgid "Supervision"
 msgstr "Supervision"
-
-msgid "Séances réalisées"
-msgstr "Delivered sessions"
 
 msgid "Séances suivies"
 msgstr "Sessions followed"
@@ -3350,12 +2879,6 @@ msgstr "Platform overview"
 msgid "Vue direction"
 msgstr "Management view"
 
-msgid "en attente"
-msgstr "pending"
-
-msgid "enregistrées"
-msgstr "recorded"
-
 msgid "le %(d)s"
 msgstr "on %(d)s"
 
@@ -3374,9 +2897,6 @@ msgstr "validated"
 msgid "À justifier si besoin"
 msgstr "To be justified if needed"
 
-msgid "À remplir"
-msgstr "To be filled in"
-
 msgid "À valider par vos soins"
 msgstr "For you to validate"
 
@@ -3392,9 +2912,6 @@ msgstr "Status"
 msgid "Étudiants actifs"
 msgstr "Active students"
 
-msgid "à documenter"
-msgstr "to be documented"
-
 msgid "à définir"
 msgstr "to be defined"
 
@@ -3409,13 +2926,6 @@ msgstr "%(c)s application(s) received"
 
 msgid "%(c)s compte(s) enregistré(s)"
 msgstr "%(c)s registered account(s)"
-
-msgid ""
-"%(c)s formation(s) au catalogue, %(s)s séance(s) documentée(s) et %(m)s "
-"réalisées."
-msgstr ""
-"%(c)s program(s) in the catalog, %(s)s documented session(s) and %(m)s "
-"delivered."
 
 msgid "%(c)s opération(s) correspondant aux critères"
 msgstr "%(c)s transaction(s) matching these criteria"
@@ -3589,12 +3099,6 @@ msgstr "Scholarship decisions are reserved for the super administrator."
 msgid "Statut mis à jour : %(statut)s"
 msgstr "Status updated: %(statut)s"
 
-msgid "Vous n'êtes pas affecté à cette session."
-msgstr "You are not assigned to this session."
-
-msgid "Présences enregistrées."
-msgstr "Attendance recorded."
-
 msgid "Événement enregistré."
 msgstr "Event recorded."
 
@@ -3655,12 +3159,6 @@ msgstr "Class group created."
 msgid "Groupe mis à jour."
 msgstr "Class group updated."
 
-msgid "Séance enregistrée."
-msgstr "Session recorded."
-
-msgid "Compte rendu de séance mis à jour."
-msgstr "Session report updated."
-
 msgid "%(nb)s présence(s) enregistrée(s)."
 msgstr "%(nb)s attendance(s) recorded."
 
@@ -3672,24 +3170,6 @@ msgstr "Resource updated."
 
 msgid "Merci, votre retour a été enregistré."
 msgstr "Thank you, your feedback has been recorded."
-
-msgid "%(titre)s — du %(de)s au %(au)s"
-msgstr "%(titre)s — from %(de)s to %(au)s"
-
-msgid "Séance enregistrée dans le cahier de texte."
-msgstr "Session recorded in the class register."
-
-msgid "Ligne du cahier de texte mise à jour."
-msgstr "Class register line updated."
-
-msgid "Séance hors de votre parcours."
-msgstr "Session outside your program."
-
-msgid "Cette séance n'est pas encore réalisée."
-msgstr "This session has not taken place yet."
-
-msgid "Votre fiche de cours a été enregistrée."
-msgstr "Your course sheet has been saved."
 
 msgid "Votre profil a été mis à jour."
 msgstr "Your profile has been updated."
@@ -3889,9 +3369,6 @@ msgstr "Scholarship applications to review"
 
 msgid "Écritures de caisse en brouillon"
 msgstr "Draft cash entries to post"
-
-msgid "Séances planifiées à saisir"
-msgstr "Planned sessions to fill in"
 
 msgid "Rôle hors de votre périmètre : un super administrateur doit statuer."
 msgstr "Role outside your scope: a super administrator must decide."
@@ -5010,9 +4487,6 @@ msgstr "%(dv)s across cash accounts"
 msgid "Montant (%(dv)s)"
 msgstr "Amount (%(dv)s)"
 
-msgid "Fiche de cours du %(d)s — %(n)s"
-msgstr "Class sheet for %(d)s — %(n)s"
-
 msgid "%(p)s inscription(s) en attente sur %(t)s dossier(s) au total."
 msgstr "%(p)s enrollment(s) pending out of %(t)s record(s) in total."
 
@@ -5773,13 +5247,6 @@ msgstr "Messaging"
 msgid "Messagerie interne"
 msgstr "Internal messaging"
 
-msgid ""
-"Échangez en privé avec un autre membre de l'équipe. Les messages sont "
-"conservés dans l'application."
-msgstr ""
-"Chat privately with another team member. Messages are stored in the "
-"application."
-
 msgid "Nouvelle conversation"
 msgstr "New conversation"
 
@@ -5803,9 +5270,6 @@ msgid ""
 "pour commencer."
 msgstr ""
 "You don't have any conversation yet. Search for a person above to start."
-
-msgid "Conversation avec"
-msgstr "Conversation with"
 
 msgid "Les nouveaux messages apparaissent automatiquement."
 msgstr "New messages appear automatically."
@@ -6126,3 +5590,117 @@ msgstr ""
 
 msgid "Vous ne pouvez pas supprimer votre propre compte."
 msgstr "You cannot delete your own account."
+
+msgid "Vos groupes de formation"
+msgstr "Your training groups"
+
+msgid "%(c)s formation(s) au catalogue et %(s)s groupe(s) de formation."
+msgstr "%(c)s course(s) in the catalogue and %(s)s training group(s)."
+
+msgid "%(s)s groupe(s) à animer et %(n)s étudiant(s) inscrit(s)."
+msgstr "%(s)s group(s) to lead and %(n)s enrolled student(s)."
+
+msgid "Aucun groupe actif pour le moment."
+msgstr "No active group for now."
+
+msgid "Aucun groupe ne vous est attribué pour le moment."
+msgstr "No group is assigned to you for now."
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Chat d'ensemble"
+msgstr "Group chat"
+
+msgid "Chat du groupe"
+msgstr "Group chat"
+
+msgid ""
+"Choisissez un groupe, puis la date de la séance : la feuille s'ouvre "
+"directement."
+msgstr "Choose a group, then the session date: the sheet opens directly."
+
+msgid "Conversation d'ensemble du groupe."
+msgstr "Whole-group conversation."
+
+msgid "Conversation de groupe"
+msgstr "Group conversation"
+
+msgid "Conversation privée."
+msgstr "Private conversation."
+
+msgid "Date invalide."
+msgstr "Invalid date."
+
+msgid "Direct"
+msgstr "Direct"
+
+msgid "Effectifs, formateurs, présences et chat de chaque groupe."
+msgstr "Enrolment, trainers, attendance and chat for each group."
+
+msgid "Feuille du %(d)s."
+msgstr "Sheet for %(d)s."
+
+msgid "Groupes en cours"
+msgstr "Ongoing groups"
+
+msgid "Informations du groupe"
+msgstr "Group information"
+
+msgid "Les étudiants inscrits et les formateurs du groupe échangent ici."
+msgstr "Enrolled students and the group's trainers talk here."
+
+msgid "Mes groupes et chats"
+msgstr "My groups and chats"
+
+msgid "Mon groupe"
+msgstr "My group"
+
+msgid "Ouvrir le chat"
+msgstr "Open chat"
+
+msgid "Ouvrir le groupe"
+msgstr "Open group"
+
+msgid "Planifiés ou en cours"
+msgstr "Planned or ongoing"
+
+msgid "Retour au groupe"
+msgstr "Back to the group"
+
+msgid "Réservé aux membres du groupe."
+msgstr "Members of the group only."
+
+msgid "Saisie rapide des présences"
+msgstr "Quick attendance entry"
+
+msgid "Tous les groupes"
+msgstr "All groups"
+
+msgid "Tous mes groupes"
+msgstr "All my groups"
+
+msgid "Type de conversation"
+msgstr "Conversation type"
+
+msgid ""
+"Un étudiant peut suivre plusieurs groupes. Chaque groupe possède son chat "
+"d'ensemble."
+msgstr ""
+"A student can attend several groups. Each group has its own group chat."
+
+msgid "Vos supports"
+msgstr "Your resources"
+
+msgid "À signaler"
+msgstr "To report"
+
+msgid ""
+"Échangez en privé avec un membre de l'équipe et retrouvez les chats de vos "
+"groupes de formation."
+msgstr ""
+"Chat privately with a team member and find the chats for your training "
+"groups."
+
+msgid "Étudiants du groupe"
+msgstr "Group students"

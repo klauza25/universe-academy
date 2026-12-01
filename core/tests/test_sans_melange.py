@@ -176,7 +176,7 @@ class RenduAnglaisSansMelangeTest(BusinessTestBase):
             (self.super_admin, 'core:dashboard:finance-supervision'),
             (self.direction, 'core:dashboard:enrollment-detail', self.enrollment.pk),
             (self.secretaire, 'core:dashboard:student-detail', self.etudiant.pk),
-            (self.etudiant, 'core:dashboard:student-course-sheet', self.session.pk),
+            (self.etudiant, 'core:dashboard:student-groups'),
         )
         for page_def in pages:
             user, route = page_def[0], page_def[1]

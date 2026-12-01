@@ -1,0 +1,133 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{{ session.display_name }} — {{ plateforme.nom }}{% endblock %}
+
+{% block sidebar_nav %}{% include "dashboard/pedagogie/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{{ session.display_name }}</h1>
+        <p class="ua-page-sub">{{ session.course.title }} · {{ session.course.domain }}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'core:dashboard:group-attendance' session.id %}" class="ua-btn ua-btn-primary">
+            {% icon "clipboard" %} {% translate "Feuille de présence" %}
+        </a>
+        {% if can_chat %}
+        <a href="{% url 'core:dashboard:group-conversation' session.id %}" class="ua-btn ua-btn-light">
+            {% icon "mail" %} {% translate "Chat du groupe" %}
+        </a>
+        {% endif %}
+        {% if can_manage %}
+        <a href="{% url 'core:dashboard:course-session-edit' session.id %}" class="ua-btn ua-btn-ghost">
+            {% translate "Modifier" %}
+        </a>
+        {% endif %}
+        <a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost">{% translate "Retour" %}</a>
+    </div>
+</div>
+
+{% translate "Inscrits" as lbl_inscrits %}
+{% translate "Capacité" as lbl_capacite %}
+{% translate "Formateurs" as lbl_formateurs %}
+{% translate "Ressources publiées" as lbl_ressources %}
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-5">
+    {% include "dashboard/_stat.html" with label=lbl_inscrits value=enrollments|length icon="graduation" tone="indigo" %}
+    {% include "dashboard/_stat.html" with label=lbl_capacite value=session.capacity icon="users" tone="sky" %}
+    {% include "dashboard/_stat.html" with label=lbl_formateurs value=session.formateurs.all|length icon="presentation" tone="green" %}
+    {% include "dashboard/_stat.html" with label=lbl_ressources value=session.resources.count icon="book-open" tone="amber" %}
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mb-5">
+    <section class="ua-card ua-card-pad">
+        <h2 class="ua-section-title mb-4">{% translate "Informations du groupe" %}</h2>
+        <dl class="space-y-3 text-sm">
+            <div><dt class="text-xs ua-muted">{% translate "Formation" %}</dt><dd>{{ session.course.title }}</dd></div>
+            <div><dt class="text-xs ua-muted">{% translate "Période" %}</dt><dd>{{ session.starts_at|date:"d/m/Y" }} → {{ session.ends_at|date:"d/m/Y" }}</dd></div>
+            <div><dt class="text-xs ua-muted">{% translate "Horaires" %}</dt><dd>{{ session.schedule|default:"—" }}</dd></div>
+            <div><dt class="text-xs ua-muted">{% translate "Statut" %}</dt><dd>{{ session.get_status_display }}</dd></div>
+            <div>
+                <dt class="text-xs ua-muted">{% translate "Formateurs" %}</dt>
+                <dd>
+                    {% for formateur in session.formateurs.all %}
+                    {{ formateur.display_label }}{% if not forloop.last %}<br>{% endif %}
+                    {% empty %}
+                    {% translate "Aucun formateur affecté" %}
+                    {% endfor %}
+                </dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="ua-card ua-card-pad xl:col-span-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="ua-section-title">{% translate "Étudiants du groupe" %}</h2>
+            <div class="flex flex-wrap gap-2">
+                {% if 'DIRECTION' in user_roles or 'ASSISTANT_ADMIN' in user_roles %}
+                <a href="{% url 'core:dashboard:enrollment-create' %}?session={{ session.id }}" class="ua-btn ua-btn-light ua-btn-sm">
+                    {% icon "user-plus" %} {% translate "Inscrire un étudiant" %}
+                </a>
+                {% endif %}
+                <a href="{% url 'core:dashboard:resource-create' %}?session={{ session.id }}" class="ua-btn ua-btn-ghost ua-btn-sm">
+                    {% icon "book-open" %} {% translate "Publier une ressource" %}
+                </a>
+            </div>
+        </div>
+        <div class="ua-table-wrap">
+            <table class="ua-table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Étudiant" %}</th>
+                        <th>{% translate "Contact" %}</th>
+                        <th>{% translate "Statut" %}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for enrollment in enrollments %}
+                    <tr>
+                        <td>
+                            <span class="ua-cell-title">{{ enrollment.student.get_full_name|default:enrollment.student.email }}</span>
+                            <span class="ua-cell-sub block">{{ enrollment.student.internal_code|default:"—" }}</span>
+                        </td>
+                        <td>
+                            <span class="ua-cell-sub block">{{ enrollment.student.email }}</span>
+                            {% if enrollment.student.phone %}<span class="ua-cell-sub block">{{ enrollment.student.phone }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if enrollment.status == 'ACTIVE' %}<span class="ua-badge ua-badge-green">{{ enrollment.get_status_display }}</span>
+                            {% elif enrollment.status == 'COMPLETED' %}<span class="ua-badge ua-badge-amber">{{ enrollment.get_status_display }}</span>
+                            {% else %}<span class="ua-badge ua-badge-slate">{{ enrollment.get_status_display }}</span>{% endif %}
+                        </td>
+                        <td class="text-right">
+                            <a href="{% url 'core:dashboard:enrollment-detail' enrollment.id %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Dossier" %}</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="ua-empty">{% translate "Aucun étudiant inscrit à ce groupe." %}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="ua-card ua-card-pad">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="ua-section-title">{% translate "Chat d'ensemble" %}</h2>
+            <p class="ua-page-sub mt-1">{% translate "Les étudiants inscrits et les formateurs du groupe échangent ici." %}</p>
+        </div>
+        {% if can_chat %}
+        <a href="{% url 'core:dashboard:group-conversation' session.id %}" class="ua-btn ua-btn-primary">
+            {% icon "mail" %} {% translate "Ouvrir le chat" %}
+        </a>
+        {% else %}
+        <p class="ua-muted text-sm">{% translate "Réservé aux membres du groupe." %}</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

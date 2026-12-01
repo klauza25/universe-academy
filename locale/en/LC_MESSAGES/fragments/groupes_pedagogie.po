@@ -1,0 +1,109 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# Pédagogie simplifiée : groupes, présences par date et chats d'ensemble.
+msgid "%(c)s formation(s) au catalogue et %(s)s groupe(s) de formation."
+msgstr "%(c)s course(s) in the catalogue and %(s)s training group(s)."
+
+msgid "%(s)s groupe(s) à animer et %(n)s étudiant(s) inscrit(s)."
+msgstr "%(s)s group(s) to lead and %(n)s enrolled student(s)."
+
+msgid "Aucun groupe actif pour le moment."
+msgstr "No active group for now."
+
+msgid "Aucun groupe ne vous est attribué pour le moment."
+msgstr "No group is assigned to you for now."
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Chat d'ensemble"
+msgstr "Group chat"
+
+msgid "Chat du groupe"
+msgstr "Group chat"
+
+msgid "Choisissez un groupe, puis la date de la séance : la feuille s'ouvre directement."
+msgstr "Choose a group, then the session date: the sheet opens directly."
+
+msgid "Conversation d'ensemble du groupe."
+msgstr "Whole-group conversation."
+
+msgid "Conversation de groupe"
+msgstr "Group conversation"
+
+msgid "Conversation privée."
+msgstr "Private conversation."
+
+msgid "Date invalide."
+msgstr "Invalid date."
+
+msgid "Direct"
+msgstr "Direct"
+
+msgid "Effectifs, formateurs, présences et chat de chaque groupe."
+msgstr "Enrolment, trainers, attendance and chat for each group."
+
+msgid "Feuille du %(d)s."
+msgstr "Sheet for %(d)s."
+
+msgid "Groupes en cours"
+msgstr "Ongoing groups"
+
+msgid "Informations du groupe"
+msgstr "Group information"
+
+msgid "Les étudiants inscrits et les formateurs du groupe échangent ici."
+msgstr "Enrolled students and the group's trainers talk here."
+
+msgid "Mes groupes et chats"
+msgstr "My groups and chats"
+
+msgid "Mon groupe"
+msgstr "My group"
+
+msgid "Ouvrir le chat"
+msgstr "Open chat"
+
+msgid "Ouvrir le groupe"
+msgstr "Open group"
+
+msgid "Planifiés ou en cours"
+msgstr "Planned or ongoing"
+
+msgid "Retour au groupe"
+msgstr "Back to the group"
+
+msgid "Réservé aux membres du groupe."
+msgstr "Members of the group only."
+
+msgid "Saisie rapide des présences"
+msgstr "Quick attendance entry"
+
+msgid "Tous les groupes"
+msgstr "All groups"
+
+msgid "Tous mes groupes"
+msgstr "All my groups"
+
+msgid "Type de conversation"
+msgstr "Conversation type"
+
+msgid "Un étudiant peut suivre plusieurs groupes. Chaque groupe possède son chat d'ensemble."
+msgstr "A student can attend several groups. Each group has its own group chat."
+
+msgid "Vos supports"
+msgstr "Your resources"
+
+msgid "À signaler"
+msgstr "To report"
+
+msgid "Échangez en privé avec un membre de l'équipe et retrouvez les chats de vos groupes de formation."
+msgstr "Chat privately with a team member and find the chats for your training groups."
+
+msgid "Étudiants du groupe"
+msgstr "Group students"

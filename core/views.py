@@ -27,7 +27,7 @@ from .models import (
     REQUESTABLE_ROLES, REQUESTABLE_ROLE_CHOICES, ROLES_DISSOUS,
     Permission, RolePermission, PERMISSION_LABELS,
     Visit, Prospect, ProspectFollowUp, Contact,
-    Module, Lesson, SessionRecord, Resource, StudentDocument,
+    Module, Lesson, Resource, StudentDocument, Conversation,
     CashAccount, CashTransaction, CashClosure, TransactionCategory,
     MOIS,
 )
@@ -1499,12 +1499,6 @@ def direction_dashboard(request):
             presents=Count('id', filter=Q(status='PRESENT')),
             absents=Count('id', filter=Q(status='ABSENT')),
         ),
-        'records_stats': SessionRecord.objects.filter(
-            date__gte=month_start
-        ).aggregate(
-            total=Count('id'),
-            completed=Count('id', filter=Q(status='COMPLETED')),
-        ),
         # Inscriptions ouvertes au guichet : elles attendent une validation
         # avant de pouvoir être encaissées.
         'enrollments_to_validate': enrollments_waiting_validation(),
@@ -1586,17 +1580,7 @@ def comptabilite_dashboard(request):
 
 @role_required('RESP_PEDA')
 def responsable_pedagogique_dashboard(request):
-    today = timezone.localdate()
-    records = SessionRecord.objects.select_related(
-        'session__course', 'module', 'lesson'
-    )
-    attendance = Attendance.objects.all()
-    planned_vals = [
-        r.planned_minutes for r in records if r.planned_minutes is not None
-    ]
-    actual_vals = [
-        r.actual_minutes for r in records if r.actual_minutes is not None
-    ]
+    """Vue d'ensemble : catalogue, groupes actifs et assiduité récente."""
     context = {
         'courses': Course.objects.filter(active=True),
         'active_sessions': CourseSession.objects.filter(
@@ -1604,20 +1588,8 @@ def responsable_pedagogique_dashboard(request):
         ).select_related('course').prefetch_related('formateurs'),
         'modules_count': Module.objects.count(),
         'lessons_count': Lesson.objects.count(),
-        'records_count': records.count(),
-        'records_completed': records.filter(
-            status=SessionRecord.Status.COMPLETED
-        ).count(),
-        'upcoming_records': records.filter(
-            date__gte=today,
-            status=SessionRecord.Status.PLANNED,
-        ).order_by('date')[:8],
-        'recent_records': records.filter(
-            status=SessionRecord.Status.COMPLETED
-        ).order_by('-date')[:8],
-        'minutes_planned': sum(planned_vals) if planned_vals else None,
-        'minutes_actual': sum(actual_vals) if actual_vals else None,
-        'attendance_totals': attendance.aggregate(
+        'sessions_count': CourseSession.objects.count(),
+        'attendance_totals': Attendance.objects.aggregate(
             total=Count('id'),
             presents=Count('id', filter=Q(status='PRESENT')),
             absents=Count('id', filter=Q(status='ABSENT')),
@@ -1634,40 +1606,15 @@ def responsable_pedagogique_dashboard(request):
 
 @role_required('FORMATEUR')
 def formateur_dashboard(request):
-    today = timezone.localdate()
+    """Groupes animés par le formateur, avec accès direct au chat et aux présences."""
     sessions = CourseSession.objects.filter(
         formateurs=request.user,
         status__in=[CourseSession.Status.ACTIVE, CourseSession.Status.PLANNED]
-    ).select_related('course')
+    ).select_related('course').prefetch_related('formateurs')
     student_count = Enrollment.objects.filter(
         session__in=sessions,
         status=Enrollment.Status.ACTIVE,
     ).count()
-
-    records = SessionRecord.objects.filter(
-        session__in=sessions
-    ).select_related('session__course', 'module', 'lesson', 'recorded_by')
-    today_records = records.filter(date=today).order_by('planned_start')
-    upcoming_records = records.filter(
-        date__gt=today, status=SessionRecord.Status.PLANNED
-    ).order_by('date', 'planned_start')[:8]
-    recent_records = records.filter(
-        status=SessionRecord.Status.COMPLETED
-    ).order_by('-date')[:8]
-
-    planned_vals = [
-        r.planned_minutes for r in records if r.planned_minutes is not None
-    ]
-    actual_vals = [
-        r.actual_minutes for r in records if r.actual_minutes is not None
-    ]
-    minutes_planned = sum(planned_vals) if planned_vals else None
-    minutes_actual = sum(actual_vals) if actual_vals else None
-    minutes_remaining = (
-        max(minutes_planned - (minutes_actual or 0), 0)
-        if minutes_planned is not None
-        else None
-    )
 
     recent_absences = Attendance.objects.filter(
         enrollment__session__in=sessions,
@@ -1679,18 +1626,13 @@ def formateur_dashboard(request):
     return render(request, 'dashboard/formateur/index.html', {
         'sessions': sessions,
         'student_count': student_count,
-        'today_records': today_records,
-        'upcoming_records': upcoming_records,
-        'recent_records': recent_records,
-        'minutes_planned': minutes_planned,
-        'minutes_actual': minutes_actual,
-        'minutes_remaining': minutes_remaining,
         'recent_absences': recent_absences,
         'published_resources': Resource.objects.filter(
             author=request.user,
             status=Resource.Status.PUBLISHED,
         ).count(),
         'salaire': calculer_salaire_formateur(request.user),
+        'today': timezone.localdate(),
     })
 
 
@@ -1738,42 +1680,6 @@ def salaires_formateurs(request):
     })
 
 
-@business_write_required('FORMATEUR')
-def formateur_attendance(request, session_id):
-    session = get_object_or_404(CourseSession, id=session_id)
-    if not session.formateurs.filter(id=request.user.id).exists():
-        return HttpResponseForbidden(_("Vous n'êtes pas affecté à cette session."))
-
-    enrollments = Enrollment.objects.filter(
-        session=session, status=Enrollment.Status.ACTIVE
-    ).select_related('student')
-
-    if request.method == 'POST':
-        date_str = request.POST.get('date')
-        for enrollment in enrollments:
-            status = request.POST.get(f'status_{enrollment.id}')
-            if status:
-                Attendance.objects.update_or_create(
-                    enrollment=enrollment,
-                    date=date_str,
-                    defaults={
-                        'status': status,
-                        'recorded_by': request.user,
-                    }
-                )
-        log_audit(
-            request, 'ATTENDANCE_RECORD', 'CourseSession', str(session_id),
-            after={'date': date_str}
-        )
-        messages.success(request, _("Présences enregistrées."))
-
-    return render(request, 'dashboard/formateur/attendance.html', {
-        'session': session,
-        'enrollments': enrollments,
-        'attendance_choices': Attendance.Status.choices,
-    })
-
-
 @role_required('ETUDIANT')
 def etudiant_dashboard(request):
     today = timezone.localdate()
@@ -1789,7 +1695,6 @@ def etudiant_dashboard(request):
         enrollment__student=request.user
     ).order_by('-date')[:20]
     course_ids = [e.session.course_id for e in enrollments]
-    session_ids = [e.session_id for e in enrollments]
     resources = Resource.objects.filter(
         status=Resource.Status.PUBLISHED,
         course_id__in=course_ids,
@@ -1848,6 +1753,19 @@ def etudiant_dashboard(request):
     total_paid = sum(
         p.amount for p in payments if p.status == Payment.Status.COMPLETED
     )
+    # Chaque groupe de l'apprenant ouvre son chat d'ensemble, créé à la volée.
+    groupes = []
+    for enrollment in enrollments:
+        if enrollment.status not in (
+            Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED,
+        ):
+            continue
+        conversation, _cree = Conversation.pour_groupe(enrollment.session)
+        groupes.append({
+            'enrollment': enrollment,
+            'session': enrollment.session,
+            'conversation': conversation,
+        })
     return render(request, 'dashboard/etudiant/index.html', {
         'enrollments': enrollments,
         'payments': payments,
@@ -1865,12 +1783,8 @@ def etudiant_dashboard(request):
         'total_due': total_due,
         'total_paid': total_paid,
         'balance': sum(e.balance_due for e in enrollments),
-        'upcoming_records': SessionRecord.objects.filter(
-            session_id__in=session_ids,
-            date__gte=today,
-            status=SessionRecord.Status.PLANNED,
-        ).select_related('session__course').order_by('date')[:8],
         'monthly_situation': situation_mensuelle,
+        'groupes': groupes,
     })
 
 

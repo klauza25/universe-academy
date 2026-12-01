@@ -74,7 +74,7 @@
                 <tbody>
                     {% for enrollment in enrollments %}
                     <tr>
-                        <td class="ua-cell-title">{{ enrollment.session.course.title }}</td>
+                        <td class="ua-cell-title"><a href="{% url 'core:dashboard:course-session-detail' enrollment.session.id %}">{{ enrollment.session.display_name }}</a></td>
                         <td>{{ enrollment.start_date|date:"d/m/Y"|default:"—" }}</td>
                         <td>{{ enrollment.total_paid }} {{ plateforme.devise }}</td>
                         <td>{{ enrollment.balance_due }} {{ plateforme.devise }}</td>

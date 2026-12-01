@@ -22,8 +22,8 @@
 <a href="{% url 'core:dashboard:prospect-list' %}" class="ua-nav-link">
     {% icon "users" %}<span>{% translate "Prospects" %}</span>
 </a>
-<a href="{% url 'core:dashboard:progression' %}" class="ua-nav-link">
-    {% icon "chart" %}<span>{% translate "Progression" %}</span>
+<a href="{% url 'core:dashboard:course-sessions' %}" class="ua-nav-link">
+    {% icon "presentation" %}<span>{% translate "Groupes" %}</span>
 </a>
 <a href="{% url 'core:dashboard:trainer-salaries' %}" class="ua-nav-link">
     {% icon "users" %}<span>{% translate "Salaires des formateurs" %}</span>
@@ -122,7 +122,7 @@
                 <tbody>
                     {% for session in students_by_session %}
                     <tr>
-                        <td class="ua-cell-title">{{ session.course.title }}</td>
+                        <td class="ua-cell-title"><a href="{% url 'core:dashboard:course-session-detail' session.id %}">{{ session.display_name }}</a></td>
                         <td>{{ session.starts_at|date:"d/m/Y" }}</td>
                         <td>{{ session.effectif }}</td>
                     </tr>

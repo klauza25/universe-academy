@@ -14,7 +14,7 @@ AUDIT_ENTITY_ROUTES = {
     'Enrollment': ('core:dashboard:enrollment-detail', 'enrollment_id'),
     'Visit': ('core:dashboard:visit-detail', 'visit_id'),
     'Prospect': ('core:dashboard:prospect-detail', 'prospect_id'),
-    'SessionRecord': ('core:dashboard:session-record-detail', 'record_id'),
+    'CourseSession': ('core:dashboard:course-session-detail', 'session_id'),
     'Resource': ('core:dashboard:resource-view', 'resource_id'),
     'ScholarshipApplication': (
         'core:dashboard:scholarship-review-detail', 'app_id'

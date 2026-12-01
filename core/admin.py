@@ -277,15 +277,18 @@ class PlatformSettingAdmin(ConsultationSeule):
 class ConversationAdmin(admin.ModelAdmin):
     """Les fils sont consultables ici, mais jamais remaniés à la main."""
 
-    list_display = ('pair_key', 'participants_label', 'message_count',
-                    'created_at', 'updated_at')
+    list_display = ('pair_key', 'kind', 'group', 'participants_label',
+                    'message_count', 'created_at', 'updated_at')
+    list_filter = ('kind',)
     search_fields = (
         'pair_key', 'participants__email',  # i18n-exempt : relation Django
         'participants__first_name',
         'participants__last_name', 'participants__internal_code',
+        'group__name', 'group__course__title',  # i18n-exempt : relation Django
     )
     date_hierarchy = 'created_at'
-    readonly_fields = ('id', 'pair_key', 'created_at', 'updated_at')
+    readonly_fields = ('id', 'pair_key', 'kind', 'group', 'created_at',
+                       'updated_at')
 
     @admin.display(description=_("Participants"))
     def participants_label(self, obj):

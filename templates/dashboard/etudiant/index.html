@@ -8,11 +8,11 @@
 {% block hero_title %}{% translate "Votre parcours de formation" %}{% endblock %}
 {% block hero_text %}{% blocktrans trimmed with n=enrollments|length fp=enrollments|length|pluralize t=attendance_totals.total ep=attendance_totals.total|pluralize %}{{ n }} formation{{ fp }} suivie{{ fp }} et {{ t }} présence{{ ep }} enregistrée{{ ep }}.{% endblocktrans %}{% endblock %}
 {% block hero_actions %}
+<a href="{% url 'core:dashboard:student-groups' %}" class="ua-btn ua-btn-light">
+    {% icon "users" %} {% translate "Mes groupes" %}
+</a>
 <a href="{% url 'core:dashboard:student-resources' %}" class="ua-btn ua-btn-light">
     {% icon "book-open" %} {% translate "Mes cours et ressources" %}
-</a>
-<a href="{% url 'core:dashboard:student-notebook' %}" class="ua-btn ua-btn-light">
-    {% icon "file-text" %} {% translate "Mes fiches de cours" %}
 </a>
 {% endblock %}
 {% block hero_aside %}
@@ -95,6 +95,14 @@
                         {% else %}ua-badge-rose{% endif %}">
                         {{ enrollment.get_status_display }}
                     </span>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-3">
+                    <a href="{% url 'core:dashboard:student-groups' %}" class="ua-btn ua-btn-ghost ua-btn-sm">
+                        {% icon "users" %} {% translate "Mon groupe" %}
+                    </a>
+                    <a href="{% url 'core:dashboard:student-attendance' %}" class="ua-btn ua-btn-ghost ua-btn-sm">
+                        {% icon "clipboard" %} {% translate "Mes présences" %}
+                    </a>
                 </div>
             </article>
             {% empty %}
@@ -182,16 +190,22 @@
     </section>
 
     <section class="ua-card ua-card-pad">
-        <h2 class="ua-section-title mb-4">{% translate "Prochaines séances" %}</h2>
-        {% for record in upcoming_records %}
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="ua-section-title">{% translate "Mes groupes et chats" %}</h2>
+            <a href="{% url 'core:dashboard:student-groups' %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Tout voir" %}</a>
+        </div>
+        {% for row in groupes %}
         <div class="ua-list-row">
-            <div>
-                <p class="text-sm font-semibold">{{ record.session.course.title }}</p>
-                <p class="text-xs ua-muted">{{ record.date|date:"d/m/Y" }}{% if record.planned_start %} · {{ record.planned_start|time:"H:i" }}{% endif %}{% if record.topic %} · {{ record.topic }}{% endif %}</p>
+            <div class="min-w-0">
+                <p class="text-sm font-semibold">{{ row.session.display_name }}</p>
+                <p class="text-xs ua-muted">{{ row.session.course.title }} · {{ row.session.schedule|default:horaires_defaut }}</p>
             </div>
+            <a href="{% url 'core:dashboard:messagerie-detail' row.conversation.id %}" class="ua-btn ua-btn-ghost ua-btn-sm">
+                {% icon "mail" %} {% translate "Chat" %}
+            </a>
         </div>
         {% empty %}
-        <p class="ua-empty">{% translate "Aucune séance planifiée." %}</p>
+        <p class="ua-empty">{% translate "Aucun groupe actif pour le moment." %}</p>
         {% endfor %}
     </section>
 

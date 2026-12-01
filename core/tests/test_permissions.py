@@ -1,5 +1,4 @@
 """Tests transverses des permissions et du routage des dashboards."""
-from datetime import time as dt_time
 from unittest import mock
 
 from django.contrib import admin as django_admin
@@ -11,7 +10,7 @@ from core.models import (
     AccessEvent, AccessRequest, AccountStatus, Attendance, AuditLog,
     CashAccount, CashTransaction, Contact, Destination, Enrollment, Module,
     Notification, Payment, Prospect, Resource, Role, RoleKey, ROLES_DISSOUS,
-    ScholarshipApplication, SessionRecord, User, UserRole, Visit, VisitReason,
+    ScholarshipApplication, User, UserRole, Visit, VisitReason,
 )
 
 from core.taches import tableau_des_files
@@ -343,17 +342,6 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
             status=CashTransaction.Status.VALIDATED,
             created_by=self.assistant,
         )
-        self.record = SessionRecord.objects.create(
-            session=self.session,
-            module=self.module,
-            lesson=self.lesson,
-            date=self.today,
-            planned_start=dt_time(8, 0),
-            planned_end=dt_time(10, 0),
-            topic='Séance de test',
-            status=SessionRecord.Status.PLANNED,
-            recorded_by=self.formateur,
-        )
         self.resource = Resource.objects.create(
             title='Support de test',
             course=self.course,
@@ -380,7 +368,6 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
             ('course-edit', [self.course.id]),
             ('course-archive', [self.course.id]),
             ('course-restore', [self.course.id]),
-            ('session-record-create', [self.session.id]),
         )
         for user in (self.super_admin, self.admin):
             for name, args in cases:
@@ -482,7 +469,7 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
             ('visit-reasons', []),
             ('visit-reason-toggle', [self.visit_reason.id]),
             ('accueil-dashboard', []),
-            ('formateur-attendance', [self.session.id]),
+            ('group-attendance', [self.session.id]),
         )
         for user in (self.super_admin, self.admin):
             for name, args in cases:
@@ -498,9 +485,12 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
         for user in (self.super_admin, self.admin):
             with self.subTest(role=user.primary_role):
                 response = self.client_for(user).post(
-                    reverse('core:dashboard:session-record-attendance',
-                            args=[self.record.id]),
-                    {f'status_{self.enrollment.id}': 'PRESENT'},
+                    reverse('core:dashboard:group-attendance',
+                            args=[self.session.id]),
+                    {
+                        'date': self.local_date(),
+                        f'status_{self.enrollment.id}': 'PRESENT',
+                    },
                 )
                 self.assertEqual(response.status_code, 403)
 
@@ -755,18 +745,6 @@ class PerRecordHistoryTests(BusinessTestBase):
             method=Payment.Method.CASH,
             recorded_by=self.assistant,
         )
-        self.record = SessionRecord.objects.create(
-            session=self.session,
-            module=self.module,
-            lesson=self.lesson,
-            date=self.today,
-            planned_start=dt_time(8, 0),
-            planned_end=dt_time(10, 0),
-            topic='Séance de test',
-            status=SessionRecord.Status.PLANNED,
-            recorded_by=self.formateur,
-        )
-
     def _log(self, action, entity_type, entity_id):
         return AuditLog.objects.create(
             actor=self.secretaire,
@@ -783,8 +761,6 @@ class PerRecordHistoryTests(BusinessTestBase):
              self.etudiant.id),
             ('enrollment-detail', [self.enrollment.id], 'ENROLLMENT_EDIT',
              'Enrollment', self.enrollment.id),
-            ('session-record-detail', [self.record.id], 'ATTENDANCE_RECORD',
-             'SessionRecord', self.record.id),
             ('visit-detail', [self.visit.id], 'VISIT_UPDATE', 'Visit',
              self.visit.id),
             ('prospect-detail', [self.prospect.id], 'PROSPECT_UPDATE',
@@ -807,7 +783,7 @@ class PerRecordHistoryTests(BusinessTestBase):
         entries = (
             ('User', self.etudiant.id, 'user-detail'),
             ('Enrollment', self.enrollment.id, 'enrollment-detail'),
-            ('SessionRecord', self.record.id, 'session-record-detail'),
+            ('CourseSession', self.session.id, 'course-session-detail'),
             ('Visit', self.visit.id, 'visit-detail'),
             ('Prospect', self.prospect.id, 'prospect-detail'),
             ('CashTransaction', self.transaction.id, 'transaction-detail'),

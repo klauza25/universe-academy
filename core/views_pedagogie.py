@@ -1,9 +1,14 @@
-"""Dashboard pédagogie : programmes, séances, présences et ressources."""
+"""Dashboard pédagogie : programmes, groupes, présences et ressources.
+
+La planification de séances a disparu de l'interface. Les groupes restent le
+point d'entrée : on y inscrit les apprenants, on y saisit les présences par
+date, on y publie des ressources et chaque groupe dispose de son chat d'ensemble.
+"""
 from datetime import date
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, F, Q, Sum
+from django.db.models import Count, F, Q
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,11 +20,11 @@ from . import annee_academique
 from .decorators import business_write_required, role_required
 from .forms import (
     CourseForm, CourseSessionForm, LessonForm, ModuleForm, ResourceFeedbackForm,
-    ResourceForm, SessionRecordForm, StudentSessionNoteForm, TextbookEntryForm,
+    ResourceForm,
 )
 from .models import (
-    Attendance, AuditLog, Course, CourseSession, Enrollment, Lesson, Module,
-    Resource, ResourceFeedback, RoleKey, SessionRecord, StudentSessionNote,
+    Attendance, Conversation, Course, CourseSession, Enrollment, Lesson, Module,
+    Resource, ResourceFeedback,
 )
 from .utils import log_audit
 
@@ -37,30 +42,26 @@ def _can_access_session(user, session):
     return session.formateurs.filter(id=user.id).exists()
 
 
+def _can_write_session(user, session):
+    """Écriture pédagogique : formateur affecté, responsable ou direction."""
+    if user.is_elevated:
+        return False
+    if user.has_any_role('RESP_PEDA', 'DIRECTION'):
+        return True
+    return (
+        user.has_role('FORMATEUR')
+        and session.formateurs.filter(id=user.id).exists()
+    )
+
+
 def _my_sessions(user):
     if _is_manager(user) or user.has_role('ASSISTANT_ADMIN'):
         return CourseSession.objects.all()
     return CourseSession.objects.filter(formateurs=user)
 
 
-def _can_manage_record(user, record):
-    if user.is_elevated:
-        return False
-    if user.has_any_role('RESP_PEDA', 'DIRECTION'):
-        return True
-    if user.has_role('FORMATEUR'):
-        return record.session.formateurs.filter(id=user.id).exists()
-    return False
-
-
-def _record_queryset():
-    return SessionRecord.objects.select_related(
-        'session__course', 'module', 'lesson', 'recorded_by'
-    )
-
-
 # ---------------------------------------------------------------------------
-# Programmes : modules et leçons
+# Programmes : formations, modules et leçons
 # ---------------------------------------------------------------------------
 
 @role_required(*PEDAGOGY_ROLES)
@@ -293,6 +294,38 @@ def course_session_list(request):
     })
 
 
+@role_required(*PEDAGOGY_ROLES)
+def course_session_detail(request, session_id):
+    """Fiche d'un groupe : effectif, formateurs, présences et chat."""
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course').prefetch_related(
+            'formateurs'
+        ),
+        id=session_id,
+    )
+    if not _can_access_session(request.user, session):
+        return render(request, 'dashboard/403.html', status=403)
+
+    enrollments = Enrollment.objects.filter(
+        session=session,
+        status__in=[Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED],
+    ).select_related('student').order_by(
+        'student__last_name',  # i18n-exempt: lookup ORM, jamais affiché
+        'student__first_name',  # i18n-exempt: lookup ORM, jamais affiché
+        'student__email',  # i18n-exempt: lookup ORM, jamais affiché
+    )
+    return render(request, 'dashboard/pedagogie/course_session_detail.html', {
+        'session': session,
+        'enrollments': enrollments,
+        'can_manage': request.user.has_any_role(
+            'SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION'
+        ),
+        'can_write': _can_write_session(request.user, session),
+        'can_chat': session.formateurs.filter(pk=request.user.pk).exists(),
+        'today': timezone.localdate(),
+    })
+
+
 @role_required('SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION')
 def course_session_create(request):
     form = CourseSessionForm()
@@ -351,236 +384,123 @@ def course_session_edit(request, session_id):
 
 
 # ---------------------------------------------------------------------------
-# Séances
+# Présences : feuille par groupe et par date, historique
 # ---------------------------------------------------------------------------
 
 @role_required(*PEDAGOGY_ROLES)
-def session_record_list(request):
-    records = _record_queryset()
-    if not (_is_manager(request.user) or request.user.has_role('ASSISTANT_ADMIN')):
-        records = records.filter(session__formateurs=request.user)
-
-    query = (request.GET.get('q') or '').strip()
-    status = request.GET.get('status') or ''
-    session_id = request.GET.get('session') or ''
-    if query:
-        records = records.filter(
-            Q(topic__icontains=query) |
-            Q(session__course__title__icontains=query) |
-            Q(content_covered__icontains=query)
-        )
-    if status:
-        records = records.filter(status=status)
-    if session_id:
-        records = records.filter(session_id=session_id)
-
-    paginator = Paginator(records.distinct(), 20)
-    page = paginator.get_page(request.GET.get('page', 1))
-    return render(request, 'dashboard/pedagogie/sessions.html', {
-        'page': page,
-        'query': query,
-        'status_filter': status,
-        'session_filter': session_id,
-        'status_choices': SessionRecord.Status.choices,
-        'sessions': _my_sessions(request.user).select_related('course').distinct(),
-        'can_plan': (
-            not request.user.is_elevated
-            and request.user.has_any_role(*MANAGE_ROLES)
-        ),
-    })
-
-
-@business_write_required(*MANAGE_ROLES)
-def session_record_create(request, session_id):
+def group_attendance(request, session_id):
+    """Feuille de présence simplifiée : un groupe, une date, aucun planning."""
     session = get_object_or_404(
         CourseSession.objects.select_related('course'), id=session_id
     )
     if not _can_access_session(request.user, session):
         return render(request, 'dashboard/403.html', status=403)
 
-    initial = {'date': timezone.localdate(), 'status': SessionRecord.Status.PLANNED}
-    form = SessionRecordForm(session=session, initial=initial)
-    if request.method == 'POST':
-        form = SessionRecordForm(request.POST, session=session)
-        if form.is_valid():
-            record = form.save(commit=False)
-            record.session = session
-            record.recorded_by = request.user
-            record.save()
-            log_audit(
-                request, 'SESSION_CREATE', 'SessionRecord', str(record.id),
-                after={'session': str(session.id), 'date': str(record.date),
-                       'status': record.status},
-            )
-            messages.success(request, _("Séance enregistrée."))
-            return redirect('core:dashboard:session-record-detail',
-                            record_id=record.id)
-    return render(request, 'dashboard/pedagogie/session_form.html', {
-        'form': form, 'session': session, 'creating': True,
-    })
+    can_edit = _can_write_session(request.user, session)
+    selected = timezone.localdate()
+    raw_date = (
+        request.POST.get('date') if request.method == 'POST'
+        else request.GET.get('date')
+    )
+    if raw_date:
+        try:
+            selected = date.fromisoformat(raw_date)
+        except ValueError:
+            messages.error(request, _("Date invalide."))
 
-
-@role_required(*PEDAGOGY_ROLES)
-def session_record_detail(request, record_id):
-    record = get_object_or_404(_record_queryset(), id=record_id)
-    if not _can_access_session(request.user, record.session):
-        return render(request, 'dashboard/403.html', status=403)
-
-    can_manage = _can_manage_record(request.user, record)
-    form = SessionRecordForm(session=record.session, instance=record)
-
-    if request.method == 'POST':
-        if not can_manage:
-            return render(request, 'dashboard/403.html', status=403)
-        before = {
-            'date': str(record.date),
-            'status': record.status,
-            'actual_start': str(record.actual_start),
-            'actual_end': str(record.actual_end),
-        }
-        form = SessionRecordForm(
-            request.POST, session=record.session, instance=record
+    enrollments = list(
+        Enrollment.objects.filter(
+            session=session,
+            status__in=[Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED],
+        ).select_related('student').order_by(
+            'student__last_name',  # i18n-exempt: lookup ORM, jamais affiché
+            'student__first_name',  # i18n-exempt: lookup ORM, jamais affiché
+            'student__email',  # i18n-exempt: lookup ORM, jamais affiché
         )
-        if form.is_valid():
-            record = form.save(commit=False)
-            record.recorded_by = request.user
-            record.save()
-            log_audit(
-                request, 'SESSION_UPDATE', 'SessionRecord', str(record.id),
-                before=before,
-                after={'date': str(record.date), 'status': record.status,
-                       'actual_start': str(record.actual_start),
-                       'actual_end': str(record.actual_end)},
-            )
-            messages.success(request, _("Compte rendu de séance mis à jour."))
-            return redirect('core:dashboard:session-record-detail',
-                            record_id=record.id)
-
-    attendances = record.attendances.select_related(
-        'enrollment__student'
-    ).order_by('enrollment__student__last_name')
-    summary = {
-        'total': attendances.count(),
-        'present': attendances.filter(
-            status=Attendance.Status.PRESENT).count(),
-        'absent': attendances.filter(
-            status=Attendance.Status.ABSENT).count(),
-        'late': attendances.filter(status=Attendance.Status.LATE).count(),
-        'excused': attendances.filter(
-            status=Attendance.Status.EXCUSED).count(),
-    }
-    return render(request, 'dashboard/pedagogie/session_detail.html', {
-        'record': record,
-        'form': form,
-        'can_manage': can_manage,
-        'attendances': attendances,
-        'summary': summary,
-        'student_notes': record.student_notes.select_related(
-            'enrollment__student'
-        ).order_by('enrollment__student__last_name'),
-        'audit_entries': AuditLog.objects.filter(
-            entity_type='SessionRecord', entity_id=str(record.id),
-        ).select_related('actor').order_by('-created_at')[:20],
-    })
-
-
-@role_required(*MANAGE_ROLES, 'ASSISTANT_ADMIN')
-def attendance_sheet(request, record_id):
-    record = get_object_or_404(_record_queryset(), id=record_id)
-    if not _can_access_session(request.user, record.session):
-        return render(request, 'dashboard/403.html', status=403)
-
-    enrollments = Enrollment.objects.filter(
-        session=record.session,
-        status__in=[Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED],
-    ).select_related('student').order_by('student__last_name')
-
-    can_edit = _can_manage_record(request.user, record)
+    )
 
     if request.method == 'POST':
         if not can_edit:
+            if request.user.is_elevated:
+                return HttpResponseForbidden(
+                    _("Consultation seule : cette action relève du rôle métier.")
+                )
             return render(request, 'dashboard/403.html', status=403)
+        valid = {choice for choice, _libelle in Attendance.Status.choices}
         saved = 0
         for enrollment in enrollments:
-            raw_status = request.POST.get(f'status_{enrollment.id}')
-            if not raw_status:
+            raw_status = request.POST.get(f'status_{enrollment.pk}')
+            if not raw_status or raw_status not in valid:
                 continue
-            valid = {choice for choice, _libelle in Attendance.Status.choices}
-            if raw_status not in valid:
-                continue
-            arrival = request.POST.get(f'arrival_{enrollment.id}') or None
-            reason = (request.POST.get(f'reason_{enrollment.id}') or '').strip()
-            note = (request.POST.get(f'note_{enrollment.id}') or '').strip()
-            existing = Attendance.objects.filter(
-                enrollment=enrollment, date=record.date
-            ).first()
-            if existing and existing.session_record_id not in (
-                None, record.id
-            ):
-                # Une autre séance a déjà figé la présence du jour :
-                # correction explicite requise, on ne l'écrase pas en silence.
-                continue
+            # On ne touche pas à session_record : une présence historique garde
+            # sa séance d'origine, une nouvelle ligne reste sans séance planifiée.
             Attendance.objects.update_or_create(
                 enrollment=enrollment,
-                date=record.date,
+                date=selected,
                 defaults={
-                    'session_record': record,
                     'status': raw_status,
-                    'arrival_time': arrival if raw_status == 'LATE' else None,
-                    'absence_reason': reason if raw_status in (
-                        'ABSENT', 'EXCUSED'
-                    ) else '',
-                    'note': note,
+                    'note': (
+                        request.POST.get(f'note_{enrollment.pk}') or ''
+                    ).strip(),
                     'recorded_by': request.user,
                 },
             )
             saved += 1
         log_audit(
-            request, 'ATTENDANCE_RECORD', 'SessionRecord', str(record.id),
-            after={'date': str(record.date), 'count': saved},
+            request, 'ATTENDANCE_RECORD', 'CourseSession', str(session.id),
+            after={'date': str(selected), 'count': saved},
         )
-        messages.success(request, _("%(nb)s présence(s) enregistrée(s).") % {'nb': saved})
-        return redirect('core:dashboard:session-record-attendance',
-                        record_id=record.id)
+        messages.success(
+            request,
+            _("%(nb)s présence(s) enregistrée(s).") % {'nb': saved},
+        )
+        return redirect(
+            f'{reverse("core:dashboard:group-attendance", args=[session.id])}'
+            f'?date={selected.isoformat()}'
+        )
 
     existing = {
-        a.enrollment_id: a
-        for a in Attendance.objects.filter(
-            session_record=record
-        ) | Attendance.objects.filter(
-            enrollment__in=enrollments, date=record.date
+        attendance.enrollment_id: attendance
+        for attendance in Attendance.objects.filter(
+            enrollment__in=enrollments, date=selected,
         )
     }
-    rows = []
-    for enrollment in enrollments:
-        rows.append({
+    rows = [
+        {
             'enrollment': enrollment,
             'student': enrollment.student,
-            'attendance': existing.get(enrollment.id),
-        })
+            'attendance': existing.get(enrollment.pk),
+        }
+        for enrollment in enrollments
+    ]
     summary = {
-        'inscrits': enrollments.count(),
-        'presents': sum(1 for r in rows if r['attendance'] and
-                        r['attendance'].status == 'PRESENT'),
-        'absents': sum(1 for r in rows if r['attendance'] and
-                       r['attendance'].status == 'ABSENT'),
-        'retards': sum(1 for r in rows if r['attendance'] and
-                       r['attendance'].status == 'LATE'),
-        'excuses': sum(1 for r in rows if r['attendance'] and
-                       r['attendance'].status == 'EXCUSED'),
+        'inscrits': len(rows),
+        'presents': sum(
+            1 for row in rows if row['attendance']
+            and row['attendance'].status == Attendance.Status.PRESENT
+        ),
+        'absents': sum(
+            1 for row in rows if row['attendance']
+            and row['attendance'].status == Attendance.Status.ABSENT
+        ),
+        'retards': sum(
+            1 for row in rows if row['attendance']
+            and row['attendance'].status == Attendance.Status.LATE
+        ),
+        'excuses': sum(
+            1 for row in rows if row['attendance']
+            and row['attendance'].status == Attendance.Status.EXCUSED
+        ),
     }
-    return render(request, 'dashboard/pedagogie/attendance_sheet.html', {
-        'record': record,
+    return render(request, 'dashboard/pedagogie/group_attendance.html', {
+        'session': session,
+        'selected_date': selected,
         'rows': rows,
         'summary': summary,
         'can_edit': can_edit,
         'attendance_choices': Attendance.Status.choices,
     })
 
-
-# ---------------------------------------------------------------------------
-# Historique des absences / statistiques
-# ---------------------------------------------------------------------------
 
 @role_required(*PEDAGOGY_ROLES)
 def attendance_history(request):
@@ -654,53 +574,6 @@ def attendance_history(request):
         'status_choices': Attendance.Status.choices,
         'courses': Course.objects.filter(active=True),
         'sessions': _my_sessions(request.user).select_related('course').distinct(),
-    })
-
-
-@role_required(*PEDAGOGY_ROLES)
-def progression_overview(request):
-    sessions = _my_sessions(request.user).select_related('course').distinct()
-    course_id = request.GET.get('course') or ''
-    if course_id:
-        sessions = sessions.filter(course_id=course_id)
-
-    rows = []
-    for session in sessions:
-        records = list(session.records.all())
-        planned_vals = [
-            r.planned_minutes for r in records
-            if r.planned_minutes is not None
-        ]
-        actual_vals = [
-            r.actual_minutes for r in records
-            if r.actual_minutes is not None
-        ]
-        planned = sum(planned_vals) if planned_vals else None
-        actual = sum(actual_vals) if actual_vals else None
-        completed_records = [
-            r for r in records if r.status == SessionRecord.Status.COMPLETED
-        ]
-        rows.append({
-            'session': session,
-            'records': len(records),
-            'completed': len(completed_records),
-            'planned_minutes': planned,
-            'actual_minutes': actual,
-            'remaining_minutes': (
-                max(planned - (actual or 0), 0)
-                if planned is not None
-                else None
-            ),
-            # Une leçon terminée est une leçon réellement rattachée à la séance.
-            'lessons_done': len({r.lesson_id for r in completed_records if r.lesson_id}),
-            'last_record': max(completed_records, key=lambda r: r.date)
-            if completed_records else None,
-        })
-
-    return render(request, 'dashboard/pedagogie/progression.html', {
-        'rows': rows,
-        'courses': Course.objects.filter(active=True),
-        'course_filter': course_id,
     })
 
 
@@ -785,11 +658,46 @@ def resource_create(request):
     course_id = request.GET.get('course')
     if course_id:
         course = Course.objects.filter(id=course_id).first()
-    if not course and not _is_manager(request.user):
-        session = _my_sessions(request.user).select_related('course').first()
-        course = session.course if session else None
 
-    form = ResourceForm(course=course)
+    module = None
+    module_id = request.GET.get('module')
+    if module_id:
+        module = Module.objects.select_related('course').filter(
+            id=module_id).first()
+        if module and not course:
+            course = module.course
+
+    lesson = None
+    lesson_id = request.GET.get('lesson')
+    if lesson_id:
+        lesson = Lesson.objects.select_related('module__course').filter(  # i18n-exempt: lookup ORM, jamais affiché
+            id=lesson_id).first()
+        if lesson and not course:
+            course = lesson.module.course
+
+    session = None
+    session_id = request.GET.get('session')
+    if session_id:
+        session = CourseSession.objects.select_related('course').filter(
+            id=session_id).first()
+        if session and not course:
+            course = session.course
+
+    if not course and not _is_manager(request.user):
+        first_session = _my_sessions(request.user).select_related('course').first()
+        course = first_session.course if first_session else None
+
+    initial = {}
+    if course:
+        initial['course'] = course.pk
+    if module:
+        initial['module'] = module.pk
+    if lesson:
+        initial['lesson'] = lesson.pk
+    if session:
+        initial['session'] = session.pk
+
+    form = ResourceForm(course=course, initial=initial)
     if request.method == 'POST':
         form = ResourceForm(request.POST, request.FILES, course=course)
         if form.is_valid():
@@ -925,13 +833,35 @@ def resource_feedback(request, resource_id):
 # Espace étudiant
 # ---------------------------------------------------------------------------
 
+def _student_sessions(user):
+    return Enrollment.objects.filter(
+        student=user,
+        status__in=[Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED],
+    ).select_related('session__course')
+
+
+@role_required('ETUDIANT')
+def student_groups(request):
+    """Les groupes de l'apprenant, avec accès direct au chat et aux présences."""
+    rows = []
+    for enrollment in _student_sessions(request.user):
+        conversation, _cree = Conversation.pour_groupe(enrollment.session)
+        rows.append({
+            'enrollment': enrollment,
+            'session': enrollment.session,
+            'conversation': conversation,
+        })
+    return render(request, 'dashboard/etudiant/groups.html', {
+        'rows': rows,
+    })
+
+
 @role_required('ETUDIANT')
 def student_resources(request):
     enrollments = Enrollment.objects.filter(
         student=request.user
     ).select_related('session__course')
     courses = [e.session.course_id for e in enrollments]
-    session_ids = [e.session_id for e in enrollments]
 
     resources = Resource.objects.filter(
         status=Resource.Status.PUBLISHED,
@@ -1013,364 +943,4 @@ def student_attendance(request):
         'date_from': date_from,
         'date_to': date_to,
         'status_choices': Attendance.Status.choices,
-    })
-
-
-# ---------------------------------------------------------------------------
-# Cahier de texte du formateur et fiches de cours des apprenants
-# ---------------------------------------------------------------------------
-
-def _can_write_session(user, session):
-    """Écriture pédagogique : formateur affecté, responsable ou direction."""
-    if user.is_elevated:
-        return False
-    if user.has_any_role('RESP_PEDA', 'DIRECTION'):
-        return True
-    return (
-        user.has_role('FORMATEUR')
-        and session.formateurs.filter(id=user.id).exists()
-    )
-
-
-def _textbook_records(session):
-    """Lignes du cahier de texte, dans l'ordre chronologique."""
-    return SessionRecord.objects.filter(session=session).select_related(
-        'module', 'lesson', 'recorded_by'
-    ).annotate(
-        present_count=Count(
-            'attendances',
-            filter=~Q(attendances__status=Attendance.Status.ABSENT),
-        )
-    ).order_by('date', 'planned_start')
-
-
-def _textbook_header(session):
-    formateurs = ', '.join(
-        f.display_label for f in session.formateurs.all()
-    ) or '—'
-    return {
-        'formateur': formateurs,
-        'filiere': session.course.domain or session.course.title,
-        'classe': _("%(titre)s — du %(de)s au %(au)s") % {'titre': session.course.title, 'de': session.starts_at.strftime('%d/%m/%Y'), 'au': session.ends_at.strftime('%d/%m/%Y')},
-    }
-
-
-def _textbook_context(request, session, form=None):
-    records = list(_textbook_records(session))
-    return {
-        'session': session,
-        'records': records,
-        'can_edit': _can_write_session(request.user, session),
-        'form': form or TextbookEntryForm(
-            session=session,
-            initial={
-                'date': timezone.localdate(),
-                'status': SessionRecord.Status.COMPLETED,
-            },
-        ),
-        'header': _textbook_header(session),
-        'totals': {
-            'seances': len(records),
-            'duration_minutes': sum(
-                m for m in (r.display_minutes for r in records) if m is not None
-            ),
-            'apprenants': sum(r.displayed_attendee_count for r in records),
-            'notions': sum(1 for r in records if r.content_covered.strip()),
-        },
-    }
-
-
-@role_required(*PEDAGOGY_ROLES)
-def textbook_index(request):
-    sessions = _my_sessions(request.user).select_related(
-        'course'
-    ).prefetch_related('formateurs').annotate(
-        record_count=Count('records', distinct=True)
-    )
-    query = (request.GET.get('q') or '').strip()
-    if query:
-        sessions = sessions.filter(
-            Q(course__title__icontains=query) |
-            Q(course__domain__icontains=query)
-        )
-    return render(request, 'dashboard/pedagogie/textbook_index.html', {
-        'sessions': sessions.order_by('-starts_at', 'course__title'),
-        'query': query,
-    })
-
-
-@role_required(*PEDAGOGY_ROLES)
-def textbook_session(request, session_id):
-    session = get_object_or_404(
-        CourseSession.objects.select_related('course'), id=session_id
-    )
-    if not _can_access_session(request.user, session):
-        return render(request, 'dashboard/403.html', status=403)
-    return render(
-        request, 'dashboard/pedagogie/textbook_session.html',
-        _textbook_context(request, session),
-    )
-
-
-@business_write_required(*MANAGE_ROLES)
-def textbook_create(request, session_id):
-    session = get_object_or_404(
-        CourseSession.objects.select_related('course'), id=session_id
-    )
-    if not _can_write_session(request.user, session):
-        return render(request, 'dashboard/403.html', status=403)
-
-    if request.method != 'POST':
-        return redirect('core:dashboard:textbook-session',
-                        session_id=session.id)
-
-    form = TextbookEntryForm(request.POST, session=session)
-    if form.is_valid():
-        record = form.save(commit=False)
-        record.session = session
-        record.recorded_by = request.user
-        if record.status == SessionRecord.Status.COMPLETED:
-            record.actual_start = record.actual_start or record.planned_start
-            record.actual_end = record.actual_end or record.planned_end
-        if not record.topic and record.content_covered:
-            record.topic = record.content_covered.strip()[:200]
-        record.save()
-        log_audit(
-            request, 'SESSION_CREATE', 'SessionRecord', str(record.id),
-            after={
-                'source': 'cahier_de_texte',
-                'session': str(session.id),
-                'date': str(record.date),
-                'status': record.status,
-                'attendee_count': record.attendee_count,
-            },
-        )
-        messages.success(request, _("Séance enregistrée dans le cahier de texte."))
-        return redirect('core:dashboard:textbook-session',
-                        session_id=session.id)
-
-    return render(
-        request, 'dashboard/pedagogie/textbook_session.html',
-        _textbook_context(request, session, form=form),
-    )
-
-
-@business_write_required(*MANAGE_ROLES)
-def textbook_edit(request, record_id):
-    record = get_object_or_404(_record_queryset(), id=record_id)
-    if not _can_manage_record(request.user, record):
-        return render(request, 'dashboard/403.html', status=403)
-
-    form = TextbookEntryForm(session=record.session, instance=record)
-    if request.method == 'POST':
-        before = {
-            'date': str(record.date),
-            'content_covered': record.content_covered,
-            'attendee_count': record.attendee_count,
-            'notes': record.notes,
-        }
-        form = TextbookEntryForm(
-            request.POST, session=record.session, instance=record
-        )
-        if form.is_valid():
-            record = form.save(commit=False)
-            record.recorded_by = request.user
-            if record.status == SessionRecord.Status.COMPLETED:
-                record.actual_start = record.actual_start or record.planned_start
-                record.actual_end = record.actual_end or record.planned_end
-            record.save()
-            log_audit(
-                request, 'SESSION_UPDATE', 'SessionRecord', str(record.id),
-                before=before,
-                after={
-                    'source': 'cahier_de_texte',
-                    'date': str(record.date),
-                    'content_covered': record.content_covered,
-                    'attendee_count': record.attendee_count,
-                    'notes': record.notes,
-                },
-            )
-            messages.success(request, _("Ligne du cahier de texte mise à jour."))
-            return redirect('core:dashboard:textbook-session',
-                            session_id=record.session_id)
-
-    return render(request, 'dashboard/pedagogie/textbook_form.html', {
-        'form': form,
-        'record': record,
-        'session': record.session,
-    })
-
-
-@role_required(*PEDAGOGY_ROLES)
-def textbook_print(request, session_id):
-    session = get_object_or_404(
-        CourseSession.objects.select_related('course'), id=session_id
-    )
-    if not _can_access_session(request.user, session):
-        return render(request, 'dashboard/403.html', status=403)
-    context = _textbook_context(request, session)
-    context['today'] = timezone.localdate()
-    return render(
-        request, 'dashboard/pedagogie/textbook_print.html', context
-    )
-
-
-def _student_sessions(user):
-    return Enrollment.objects.filter(
-        student=user,
-        status__in=[Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED],
-    ).select_related('session__course')
-
-
-@role_required('ETUDIANT')
-def student_notebook(request):
-    if request.user.is_elevated:
-        return render(request, 'dashboard/403.html', status=403)
-
-    enrollments = list(_student_sessions(request.user))
-    by_session = {e.session_id: e for e in enrollments}
-    today = timezone.localdate()
-
-    records = SessionRecord.objects.filter(
-        session_id__in=list(by_session),
-        status=SessionRecord.Status.COMPLETED,
-        date__lte=today,
-    ).select_related('session__course', 'module', 'lesson').order_by(
-        '-date', '-planned_start'
-    )
-
-    query = (request.GET.get('q') or '').strip()
-    session_filter = request.GET.get('session') or ''
-    state = request.GET.get('etat') or ''
-    if query:
-        records = records.filter(
-            Q(topic__icontains=query) |
-            Q(content_covered__icontains=query) |
-            Q(session__course__title__icontains=query)
-        )
-    if session_filter:
-        records = records.filter(session_id=session_filter)
-
-    notes = {
-        note.session_record_id: note
-        for note in StudentSessionNote.objects.filter(
-            enrollment__student=request.user
-        )
-    }
-    record_list = list(records)
-    attendance_by_date = {
-        attendance.date: attendance
-        for attendance in Attendance.objects.filter(
-            enrollment__student=request.user,
-            date__in=[record.date for record in record_list],
-        )
-    }
-    all_rows = [
-        {'record': record, 'note': notes.get(record.id),
-         'enrollment': by_session.get(record.session_id),
-         'attendance': attendance_by_date.get(record.date)}
-        for record in record_list
-    ]
-    stats = {
-        'total': len(all_rows),
-        'filled': sum(1 for row in all_rows if row['note']),
-        'missing': sum(1 for row in all_rows if not row['note']),
-    }
-
-    rows = all_rows
-    if state == 'a_remplir':
-        rows = [row for row in rows if row['note'] is None]
-    elif state == 'remplies':
-        rows = [row for row in rows if row['note'] is not None]
-
-    return render(request, 'dashboard/etudiant/notebook.html', {
-        'rows': rows,
-        'stats': stats,
-        'enrollments': enrollments,
-        'query': query,
-        'session_filter': session_filter,
-        'state_filter': state,
-    })
-
-
-@role_required('ETUDIANT')
-def student_note_form(request, record_id):
-    if request.user.is_elevated:
-        return render(request, 'dashboard/403.html', status=403)
-
-    record = get_object_or_404(
-        SessionRecord.objects.select_related(
-            'session__course', 'module', 'lesson'
-        ),
-        id=record_id,
-    )
-    enrollment = Enrollment.objects.filter(
-        student=request.user, session=record.session
-    ).first()
-    if enrollment is None:
-        raise Http404(_("Séance hors de votre parcours."))
-
-    if record.status != SessionRecord.Status.COMPLETED:
-        messages.error(
-            request, _("Cette séance n'est pas encore réalisée.")
-        )
-        return redirect('core:dashboard:student-notebook')
-
-    note = StudentSessionNote.objects.filter(
-        enrollment=enrollment, session_record=record
-    ).first()
-    created = note is None
-    form = StudentSessionNoteForm(instance=note)
-
-    if request.method == 'POST':
-        form = StudentSessionNoteForm(request.POST, instance=note)
-        if form.is_valid():
-            note = form.save(commit=False)
-            note.enrollment = enrollment
-            note.session_record = record
-            note.save()
-            log_audit(
-                request,
-                'STUDENT_NOTE_CREATE' if created else 'STUDENT_NOTE_UPDATE',
-                'StudentSessionNote', str(note.id),
-                after={
-                    'record': str(record.id),
-                    'notions_learned': note.notions_learned[:200],
-                },
-            )
-            messages.success(
-                request, _("Votre fiche de cours a été enregistrée."))
-            return redirect('core:dashboard:student-notebook')
-
-    return render(request, 'dashboard/etudiant/notebook_form.html', {
-        'form': form,
-        'record': record,
-        'note': note,
-        'enrollment': enrollment,
-        'attendance': Attendance.objects.filter(
-            enrollment=enrollment, date=record.date
-        ).first(),
-    })
-
-
-
-@role_required('ETUDIANT')
-def student_course_sheet(request, session_id):
-    """Feuille de suivi imprimable de l'apprenant pour une formation."""
-    enrollment = get_object_or_404(
-        Enrollment.objects.select_related(
-            'session__course', 'student'
-        ).prefetch_related('session__formateurs'),
-        student=request.user,
-        session_id=session_id,
-    )
-    notes = list(
-        StudentSessionNote.objects.filter(enrollment=enrollment)
-        .select_related('session_record')
-        .order_by('session_record__date', 'session_record__planned_start')  # i18n-exempt: lookups ORM, jamais affichés
-    )
-    return render(request, 'dashboard/etudiant/course_sheet.html', {
-        'enrollment': enrollment,
-        'notes': notes,
-        'today': timezone.localdate(),
     })

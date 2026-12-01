@@ -7,85 +7,35 @@
 
 {% block hero_title %}{% translate "Suivi pédagogique" %}{% endblock %}
 {% block hero_text %}
-{% blocktrans with c=courses|length s=records_completed m=minutes_actual|duree %}{{ c }} formation(s) au catalogue, {{ s }} séance(s) documentée(s) et {{ m }} réalisées.{% endblocktrans %}
+{% blocktrans with c=courses|length s=sessions_count %}{{ c }} formation(s) au catalogue et {{ s }} groupe(s) de formation.{% endblocktrans %}
 {% endblock %}
 {% block hero_actions %}
 <a href="{% url 'core:dashboard:programs' %}" class="ua-btn ua-btn-light">{% icon "book-open" %} {% translate "Programmes" %}</a>
-<a href="{% url 'core:dashboard:progression' %}" class="ua-btn ua-btn-ghost">{% icon "chart" %} {% translate "Progression" %}</a>
+<a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost">{% icon "users" %} {% translate "Groupes" %}</a>
 {% endblock %}
 
 {% block dashboard_content %}
 {% compteurs %}
 {% translate "Formations actives" as lbl_formations %}
 {% translate "Catalogue" as hint_catalogue %}
-{% translate "Séances documentées" as lbl_seances %}
-{% translate "Comptes rendus" as hint_rendus %}
-{% translate "Heures prévues" as lbl_heures_prevues %}
-{% translate "Sur les séances" as hint_seances %}
-{% translate "Heures réalisées" as lbl_heures_realisees %}
-{% translate "Déclarées" as hint_declarees %}
+{% translate "Groupes" as lbl_groupes %}
+{% translate "Toutes périodes" as hint_groupes %}
+{% translate "Absences" as lbl_absences %}
+{% translate "Toutes périodes" as hint_periodes %}
+{% translate "Ressources publiées" as lbl_ressources %}
+{% translate "Supports et exercices" as hint_supports %}
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
     {% include "dashboard/_stat.html" with label=lbl_formations value=courses|length icon="book-open" tone="indigo" hint=hint_catalogue %}
-    {% include "dashboard/_stat.html" with label=lbl_seances value=records_completed icon="presentation" tone="green" hint=hint_rendus %}
-    {% include "dashboard/_stat.html" with label=lbl_heures_prevues value=minutes_planned|duree icon="clock" tone="sky" hint=hint_seances %}
-    {% include "dashboard/_stat.html" with label=lbl_heures_realisees value=minutes_actual|duree icon="check-circle" tone="violet" hint=hint_declarees %}
+    {% include "dashboard/_stat.html" with label=lbl_groupes value=sessions_count icon="presentation" tone="green" hint=hint_groupes %}
+    {% include "dashboard/_stat.html" with label=lbl_absences value=attendance_totals.absents icon="close" tone="rose" hint=hint_periodes %}
+    {% include "dashboard/_stat.html" with label=lbl_ressources value=published_resources icon="book-open" tone="sky" hint=hint_supports %}
 </div>
 
 {% include "dashboard/_validation_queue.html" %}
 
 {% include "dashboard/_charts.html" %}
 
-{% translate "Sans sujet" as var_sans_sujet %}
 {% translate "Horaires à définir" as var_horaires %}
-<div class="grid grid-cols-1 xl:grid-cols-2 gap-5 mb-5">
-    <section class="ua-card ua-card-pad">
-        <h2 class="ua-section-title mb-4">{% translate "Prochaines séances" %}</h2>
-        {% for record in upcoming_records %}
-        <div class="ua-list-row">
-            <div>
-                <a class="ua-cell-title" href="{% url 'core:dashboard:session-record-detail' record.id %}">{{ record.session.course.title }}</a>
-                <span class="ua-cell-sub block">{{ record.date|date:"d/m/Y" }}{% if record.planned_start %} · {{ record.planned_start|time:"H:i" }}{% endif %}{% if record.topic %} · {{ record.topic }}{% endif %}</span>
-            </div>
-            <span class="ua-badge ua-badge-indigo">{{ record.get_status_display }}</span>
-        </div>
-        {% empty %}
-        <p class="ua-empty">{% translate "Aucune séance planifiée." %}</p>
-        {% endfor %}
-    </section>
-
-    <section class="ua-card ua-card-pad">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="ua-section-title">{% translate "Derniers comptes rendus" %}</h2>
-            <a href="{% url 'core:dashboard:session-records' %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Tous" %}</a>
-        </div>
-        {% for record in recent_records %}
-        <div class="ua-list-row">
-            <div>
-                <a class="ua-cell-title" href="{% url 'core:dashboard:session-record-detail' record.id %}">{{ record.session.course.title }}</a>
-                <span class="ua-cell-sub block">{{ record.date|date:"d/m/Y" }} · {{ record.actual_minutes|duree }} · {{ record.topic|default:var_sans_sujet }}</span>
-            </div>
-            <span class="ua-badge ua-badge-green">{{ record.get_status_display }}</span>
-        </div>
-        {% empty %}
-        <p class="ua-empty">{% translate "Aucun compte rendu." %}</p>
-        {% endfor %}
-    </section>
-</div>
-
-{% translate "Modules" as lbl_modules %}
-{% translate "Programmes" as hint_programmes %}
-{% translate "Leçons" as lbl_lecons %}
-{% translate "Absences" as lbl_absences %}
-{% translate "Toutes périodes" as hint_periodes %}
-{% translate "Ressources publiées" as lbl_ressources %}
-{% translate "Supports et exercices" as hint_supports %}
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-5">
-    {% include "dashboard/_stat.html" with label=lbl_modules value=modules_count icon="grid" tone="indigo" hint=hint_programmes %}
-    {% include "dashboard/_stat.html" with label=lbl_lecons value=lessons_count icon="file-text" tone="sky" hint=hint_programmes %}
-    {% include "dashboard/_stat.html" with label=lbl_absences value=attendance_totals.absents icon="close" tone="rose" hint=hint_periodes %}
-    {% include "dashboard/_stat.html" with label=lbl_ressources value=published_resources icon="book-open" tone="green" hint=hint_supports %}
-</div>
-
 <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
     <section class="ua-card overflow-hidden">
         <div class="px-6 pt-6 pb-4">
@@ -112,15 +62,18 @@
     </section>
 
     <section class="ua-card ua-card-pad">
-        <div class="mb-4">
-            <h2 class="ua-section-title">{% translate "Sessions en cours" %}</h2>
-            <p class="text-xs ua-muted mt-1">{% translate "Encadrement et remplissage" %}</p>
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h2 class="ua-section-title">{% translate "Groupes en cours" %}</h2>
+                <p class="text-xs ua-muted mt-1">{% translate "Encadrement et remplissage" %}</p>
+            </div>
+            <a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost ua-btn-sm">{% translate "Tous les groupes" %}</a>
         </div>
         {% for session in active_sessions %}
         <div class="ua-list-row">
             <span class="ua-avatar-sm">{% icon "presentation" %}</span>
             <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold truncate" style="color:#1e2044;">{{ session.course.title }}</p>
+                <a class="text-sm font-semibold truncate block" style="color:#1e2044;" href="{% url 'core:dashboard:course-session-detail' session.id %}">{{ session.display_name }}</a>
                 <p class="text-xs ua-muted truncate">
                     {{ session.starts_at|date:"d/m/Y" }} → {{ session.ends_at|date:"d/m/Y" }}
                     · {{ session.schedule|default:var_horaires }}

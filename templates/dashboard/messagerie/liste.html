@@ -6,7 +6,7 @@
 {% block sidebar_nav %}{% include "dashboard/accueil/_nav.html" %}{% endblock %}
 
 {% block hero_title %}{% translate "Messagerie interne" %}{% endblock %}
-{% block hero_text %}{% translate "Échangez en privé avec un autre membre de l'équipe. Les messages sont conservés dans l'application." %}{% endblock %}
+{% block hero_text %}{% translate "Échangez en privé avec un membre de l'équipe et retrouvez les chats de vos groupes de formation." %}{% endblock %}
 
 {% block dashboard_content %}
 <section class="ua-card ua-card-pad ua-form">
@@ -45,10 +45,15 @@
         {% for fil in fils %}
         <a href="{% url 'core:dashboard:messagerie-detail' fil.conversation.id %}"
            class="ua-chat-ligne" style="border:1px solid var(--ua-line);border-radius:14px;">
-            <span class="ua-avatar">{{ fil.interlocuteur.initials|default:fil.interlocuteur.email|slice:":2"|upper }}</span>
+            <span class="ua-avatar">{{ fil.initiales }}</span>
             <span class="ua-chat-ligne-texte">
-                <span class="ua-chat-ligne-nom">{{ fil.interlocuteur.display_label }}</span>
-                <span class="ua-chat-ligne-extrait">{% if fil.dernier %}{{ fil.dernier.body|truncatechars:80 }}{% else %}{% translate "Aucun message pour le moment." %}{% endif %}</span>
+                <span class="ua-chat-ligne-nom">
+                    {{ fil.titre }}
+                    {% if fil.conversation.est_groupe %}<span class="ua-badge ua-badge-indigo ml-1">{% translate "Groupe" %}</span>{% endif %}
+                </span>
+                <span class="ua-chat-ligne-extrait">
+                    <span class="ua-muted">{{ fil.sous_titre }} · </span>{% if fil.dernier %}{{ fil.dernier.body|truncatechars:80 }}{% else %}{% translate "Aucun message pour le moment." %}{% endif %}
+                </span>
             </span>
             {% if fil.non_lus %}<span class="ua-badge ua-badge-indigo">{{ fil.non_lus }}</span>{% endif %}
         </a>

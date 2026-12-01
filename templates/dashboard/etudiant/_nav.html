@@ -3,12 +3,12 @@
     {% icon "grid" %}<span>{% translate "Tableau de bord" %}</span>
 </a>
 {% include "dashboard/messagerie/_nav_item.html" %}
+<a href="{% url 'core:dashboard:student-groups' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-groups' %}is-active{% endif %}">
+    {% icon "users" %}<span>{% translate "Mes groupes" %}</span>
+</a>
 <a href="{% url 'core:dashboard:student-resources' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-resources' %}is-active{% endif %}">
     {% icon "book-open" %}<span>{% translate "Mes cours & ressources" %}</span>
 </a>
 <a href="{% url 'core:dashboard:student-attendance' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-attendance' %}is-active{% endif %}">
     {% icon "clipboard" %}<span>{% translate "Mes présences" %}</span>
-</a>
-<a href="{% url 'core:dashboard:student-notebook' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-notebook' or request.resolver_match.url_name == 'student-note' or request.resolver_match.url_name == 'student-course-sheet' %}is-active{% endif %}">
-    {% icon "file-text" %}<span>{% translate "Mes fiches de cours" %}</span>
 </a>

@@ -9,7 +9,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import (
-    AccountStatus, AuditLog, Conversation, Message, Notification, User,
+    AccountStatus, AuditLog, Conversation, Enrollment, Message, Notification,
+    RoleKey, User,
 )
 from core.tests.base import BusinessTestBase, TEST_PASSWORD
 
@@ -535,6 +536,137 @@ class MessagerieTest(BusinessTestBase):
         )
 
         self.assertEqual(response.status_code, 405)
+
+
+class MessagerieGroupeTest(BusinessTestBase):
+    """Chat d'ensemble : membres du groupe uniquement, participants resynchronisés."""
+
+    def setUp(self):
+        self.liste_url = reverse('core:dashboard:messagerie')
+
+    def detail_url(self, conversation):
+        return reverse(
+            'core:dashboard:messagerie-detail', args=[conversation.id]
+        )
+
+    def send_url(self, conversation):
+        return reverse(
+            'core:dashboard:messagerie-send', args=[conversation.id]
+        )
+
+    def delete_url(self, conversation, message):
+        return reverse(
+            'core:dashboard:messagerie-delete',
+            args=[conversation.id, message.id],
+        )
+
+    def group_url(self):
+        return reverse(
+            'core:dashboard:group-conversation', args=[self.session.id]
+        )
+
+    def test_etudiant_ouvre_le_chat_de_son_groupe(self):
+        response = self.client_for(self.etudiant).get(self.group_url())
+
+        self.assertEqual(response.status_code, 302)
+        conversation = Conversation.objects.get(group=self.session)
+        self.assertEqual(conversation.kind, Conversation.Kind.GROUP)
+        self.assertEqual(response.url, self.detail_url(conversation))
+        self.assertEqual(
+            set(conversation.participants.values_list('pk', flat=True)),
+            {self.etudiant.pk, self.formateur.pk},
+        )
+
+    def test_formateur_ouvre_le_chat_du_groupe_qu_il_anime(self):
+        response = self.client_for(self.formateur).get(self.group_url())
+        self.assertEqual(response.status_code, 302)
+        conversation = Conversation.objects.get(group=self.session)
+        self.assertIn(
+            self.formateur, conversation.participants.all()
+        )
+
+    def test_etranger_au_groupe_ne_peut_pas_lire_le_chat(self):
+        self.client_for(self.etudiant).get(self.group_url())
+        conversation = Conversation.objects.get(group=self.session)
+
+        response = self.client_for(self.admin).get(
+            self.detail_url(conversation)
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_inscription_annulee_ferme_lacces_au_chat(self):
+        self.enrollment.status = Enrollment.Status.CANCELLED
+        self.enrollment.save(update_fields=['status'])
+
+        response = self.client_for(self.etudiant).get(self.group_url())
+
+        self.assertEqual(response.status_code, 404)
+        conversation, _ = Conversation.pour_groupe(self.session)
+        self.assertNotIn(self.etudiant, conversation.participants.all())
+
+    def test_message_de_groupe_notifie_tous_les_autres_membres(self):
+        inscriptions = [self.enrollment]
+        for index in (1, 2):
+            student = self.make_user(
+                RoleKey.ETUDIANT, f'groupe{index}@test.local')
+            inscriptions.append(Enrollment.objects.create(
+                student=student, session=self.session,
+                status=Enrollment.Status.ACTIVE, net_amount=50000,
+            ))
+        self.client_for(self.etudiant).get(self.group_url())
+        conversation = Conversation.objects.get(group=self.session)
+
+        self.client_for(self.formateur).post(
+            self.send_url(conversation), {'body': 'Avis à tout le groupe'}
+        )
+
+        destinataires = set(
+            Notification.objects.values_list('user__email', flat=True)
+        )
+        self.assertEqual(
+            destinataires,
+            {self.etudiant.email, 'groupe1@test.local', 'groupe2@test.local'},
+        )
+        journal = AuditLog.objects.get(action='MESSAGE_SEND')
+        self.assertEqual(journal.after_summary['group'], str(self.session.id))
+        self.assertEqual(journal.after_summary['recipients'], 3)
+
+    def test_chat_de_groupe_apparait_dans_la_messagerie(self):
+        self.client_for(self.etudiant).get(self.group_url())
+
+        response = self.client_for(self.etudiant).get(self.liste_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.session.display_name)
+        self.assertContains(response, 'Conversation de groupe')
+
+    def test_le_fil_de_groupe_affiche_le_titre_du_groupe(self):
+        self.client_for(self.etudiant).get(self.group_url())
+        conversation = Conversation.objects.get(group=self.session)
+
+        response = self.client_for(self.etudiant).get(
+            self.detail_url(conversation)
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.session.display_name)
+        self.assertContains(response, 'Conversation de groupe')
+
+    def test_suppression_dun_message_de_groupe_reste_reservee_a_son_auteur(self):
+        self.client_for(self.etudiant).get(self.group_url())
+        conversation = Conversation.objects.get(group=self.session)
+        message = Message.objects.create(
+            conversation=conversation, sender=self.formateur,
+            body='Message du formateur',
+        )
+
+        response = self.client_for(self.etudiant).post(
+            self.delete_url(conversation, message)
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(Message.objects.filter(pk=message.pk).exists())
 
 
 class MessagerieAdminTest(BusinessTestBase):

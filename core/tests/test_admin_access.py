@@ -6,14 +6,11 @@ Politique :
 - les opérations les plus sensibles (créer un compte, attribuer un rôle,
   valider une demande d'accès) restent réservées au SUPER_ADMIN.
 """
-from datetime import time as dt_time
-
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from core.models import (
-    AccountStatus, AccessRequest, Payment, RoleKey, SessionRecord,
-    StudentDocument,
+    AccountStatus, AccessRequest, Payment, RoleKey, StudentDocument,
 )
 
 from .base import BusinessTestBase
@@ -30,17 +27,6 @@ class AdminGlobalReadTests(BusinessTestBase):
             method=Payment.Method.CASH,
             recorded_by=self.assistant,
         )
-        self.record = SessionRecord.objects.create(
-            session=self.session,
-            module=self.module,
-            lesson=self.lesson,
-            date=self.today,
-            planned_start=dt_time(8, 0),
-            planned_end=dt_time(10, 0),
-            topic='Séance de test',
-            status=SessionRecord.Status.PLANNED,
-            recorded_by=self.formateur,
-        )
         self.client = self.client_for(self.admin)
 
     def test_admin_reads_every_module(self):
@@ -56,9 +42,9 @@ class AdminGlobalReadTests(BusinessTestBase):
             ('core:dashboard:enrollment-detail', (self.enrollment.id,)),
             # Pédagogie
             ('core:dashboard:programs', ()),
-            ('core:dashboard:session-records', ()),
+            ('core:dashboard:course-sessions', ()),
+            ('core:dashboard:course-session-detail', (self.session.id,)),
             ('core:dashboard:attendance-history', ()),
-            ('core:dashboard:progression', ()),
             ('core:dashboard:resources', ()),
             # Accueil / prospects
             ('core:dashboard:accueil-dashboard', ()),

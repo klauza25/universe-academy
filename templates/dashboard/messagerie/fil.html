@@ -5,16 +5,20 @@
 
 {% block sidebar_nav %}{% include "dashboard/accueil/_nav.html" %}{% endblock %}
 
-{% block hero_title %}{% translate "Conversation avec" %} {{ interlocuteur.display_label }}{% endblock %}
-{% block hero_text %}{% translate "Les nouveaux messages apparaissent automatiquement." %} <a href="{% url 'core:dashboard:messagerie' %}">{% translate "← Toutes les conversations" %}</a>{% endblock %}
+{% block hero_title %}{{ titre }}{% endblock %}
+{% block hero_text %}{% if est_groupe %}{% translate "Conversation d'ensemble du groupe." %}{% else %}{% translate "Conversation privée." %}{% endif %} {% translate "Les nouveaux messages apparaissent automatiquement." %} <a href="{% url 'core:dashboard:messagerie' %}">{% translate "← Toutes les conversations" %}</a>{% endblock %}
 
 {% block dashboard_content %}
 <section class="ua-card ua-card-pad">
     <header class="ua-chat-entete">
+        {% if est_groupe %}
+        <span class="ua-avatar ua-avatar-sm">{{ titre|slice:":2"|upper }}</span>
+        {% else %}
         {% vignette interlocuteur "ua-avatar ua-avatar-sm" %}
+        {% endif %}
         <div class="ua-chat-entete-texte">
-            <p class="ua-chat-entete-nom">{{ interlocuteur.display_label }}</p>
-            <p class="ua-chat-entete-sous">{% translate "Conversation privée" %}</p>
+            <p class="ua-chat-entete-nom">{{ titre }}</p>
+            <p class="ua-chat-entete-sous">{% if est_groupe %}{% translate "Conversation de groupe" %}{% else %}{% translate "Conversation privée" %}{% endif %}</p>
         </div>
         <a href="{% url 'core:dashboard:messagerie' %}" class="ua-chat-entete-retour">{% translate "← Toutes les conversations" %}</a>
     </header>

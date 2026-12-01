@@ -306,6 +306,9 @@ def enrollment_create(request):
     student_id = request.GET.get('student')
     if student_id:
         initial['student'] = student_id
+    session_id = request.GET.get('session')
+    if session_id:
+        initial['session'] = session_id
     form = EnrollmentForm(initial=initial)
     if request.method == 'POST':
         form = EnrollmentForm(request.POST)

@@ -9,7 +9,6 @@ règle métier nouvelle, sinon la cloche annoncerait du travail impossible à fa
 import hashlib
 
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .decorators import (
@@ -18,14 +17,13 @@ from .decorators import (
 )
 from .models import (
     AccessRequest, CashTransaction, Enrollment, Notification,
-    ROLE_DASHBOARD_ROUTES, ScholarshipApplication, SessionRecord,
+    ROLE_DASHBOARD_ROUTES, ScholarshipApplication,
 )
 
 # Public de chaque écran de traitement, tel que son propre décorateur l'admet.
 ECRAN_ACCES_ROLES = ACCESS_REQUEST_REVIEW_ROLES
 ECRAN_BOURSE_ROLES = ('SUPER_ADMIN', 'ADMIN')
 ECRAN_JOURNAL_ROLES = ('ASSISTANT_ADMIN', 'DIRECTION', 'SUPER_ADMIN')
-ECRAN_SEANCES_ROLES = ('FORMATEUR',)
 
 MAXI_NOTIFICATIONS = 5
 
@@ -100,17 +98,6 @@ def tableau_des_files(user):
                 status=CashTransaction.Status.DRAFT).count(),
             reverse('core:dashboard:journal'),
         )
-    if roles & set(ECRAN_SEANCES_ROLES):
-        retenir(
-            _("Séances planifiées à saisir"),
-            SessionRecord.objects.filter(
-                status=SessionRecord.Status.PLANNED,
-                date__gte=timezone.localdate(),
-                session__formateurs=user,
-            ).distinct().count(),
-            reverse('core:dashboard:session-records'),
-        )
-
     non_lues = Notification.objects.filter(user=user, is_read=False)
     total = sum(t['nombre'] for t in taches) + non_lues.count()
     return taches, non_lues[:MAXI_NOTIFICATIONS], total

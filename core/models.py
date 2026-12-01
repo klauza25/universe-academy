@@ -1146,14 +1146,31 @@ class Notification(models.Model):
 
 
 class Conversation(models.Model):
-    """Fil privé entre deux comptes : une seule conversation par paire.
+    """Fil privé entre deux comptes ou conversation d'un groupe de formation.
 
     La clé de paire range les deux identifiants par ordre alphabétique. Deux
     personnes qui ouvrent simultanément une discussion tombent donc sur le même
     fil, sans doublon ni course entre deux écritures.
+
+    Un chat de groupe utilise une clé déterministe ``group:<uuid>`` et un lien
+    OneToOne vers le groupe. Les participants sont recalculés depuis les
+    inscriptions actives ou terminées et les formateurs affectés : un élève qui
+    rejoint ou quitte le groupe entre ou sort du fil sans geste manuel.
     """
 
+    class Kind(models.TextChoices):
+        DIRECT = 'DIRECT', _("Direct")
+        GROUP = 'GROUP', _("Groupe")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    kind = models.CharField(
+        max_length=10, choices=Kind.choices, default=Kind.DIRECT,
+        verbose_name=_("Type de conversation"),
+    )
+    group = models.OneToOneField(
+        CourseSession, on_delete=models.CASCADE, related_name='conversation',
+        null=True, blank=True, verbose_name=_("Groupe"),
+    )
     participants = models.ManyToManyField(
         User, related_name='conversations', verbose_name=_("Participants")
     )
@@ -1171,17 +1188,62 @@ class Conversation(models.Model):
     def cle_paire(premier, second):
         return ':'.join(sorted((str(premier.pk), str(second.pk))))
 
+    @staticmethod
+    def cle_groupe(session):
+        return f'group:{session.pk}'
+
     @classmethod
     def pour(cls, premier, second):
         """Retourne le fil existant ou le crée, avec ses deux participants."""
         cle = cls.cle_paire(premier, second)
-        conversation, cree = cls.objects.get_or_create(pair_key=cle)
+        conversation, cree = cls.objects.get_or_create(
+            pair_key=cle, defaults={'kind': cls.Kind.DIRECT},
+        )
         if cree:
             conversation.participants.add(premier, second)
         return conversation, cree
 
+    @classmethod
+    def pour_groupe(cls, session):
+        """Retourne le fil du groupe et resynchronise ses participants."""
+        conversation, cree = cls.objects.get_or_create(
+            pair_key=cls.cle_groupe(session),
+            defaults={'kind': cls.Kind.GROUP, 'group': session},
+        )
+        if conversation.kind != cls.Kind.GROUP or conversation.group_id != session.pk:
+            conversation.kind = cls.Kind.GROUP
+            conversation.group = session
+            conversation.save(update_fields=['kind', 'group'])
+        conversation.synchroniser_participants()
+        return conversation, cree
+
+    @property
+    def est_groupe(self):
+        return self.kind == self.Kind.GROUP
+
+    def synchroniser_participants(self):
+        """Aligne les membres du fil sur les inscriptions et formateurs du groupe."""
+        if not self.est_groupe or not self.group_id:
+            return
+        membres = User.objects.filter(
+            models.Q(
+                enrollments__session_id=self.group_id,
+                enrollments__status__in=[
+                    Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED,
+                ],
+            )
+            | models.Q(sessions_taught__id=self.group_id)
+        ).distinct()
+        self.participants.set(membres)
+
     def interlocuteur(self, user):
         return self.participants.exclude(pk=user.pk).first()
+
+    def titre_pour(self, user):
+        if self.est_groupe:
+            return self.group.display_name if self.group_id else _("Groupe")
+        autre = self.interlocuteur(user)
+        return autre.display_label if autre else ''
 
     def non_lus_pour(self, user):
         return self.messages.filter(read_at__isnull=True).exclude(

@@ -18,9 +18,8 @@ from .models import (
     Role, UserRole,
     REQUESTABLE_ROLE_CHOICES, MOIS, ROLES_DISSOUS, PRIVILEGED_ROLES,
     Contact, Visit, VisitReason, Prospect, ProspectFollowUp,
-    Module, Lesson, SessionRecord, Resource, ResourceFeedback, StudentDocument,
+    Module, Lesson, Resource, ResourceFeedback, StudentDocument,
     CashAccount, CashTransaction, CashClosure, TransactionCategory,
-    StudentSessionNote,
 )
 
 # Styles partagés pour les formulaires publics (cohérents avec la page de connexion)
@@ -936,77 +935,61 @@ class CourseForm(forms.ModelForm):
 
 
 class ModuleForm(forms.ModelForm):
-    """Module d'une formation.
+    """Module d'une formation, rangé automatiquement à la suite des autres.
 
-    L'ordre et les heures sont facultatifs : le responsable pédagogique qui
-    crée un module à la suite n'a pas à les calculer. L'ordre prend alors la
-    place suivante dans la formation, les heures valent zéro.
+    L'ordre et les heures ne sont plus demandés : le modèle les conserve pour
+    les programmes historiques, mais la création d'un module reste un geste
+    simple — un titre, une description facultative.
     """
 
     class Meta:
         model = Module
-        fields = ['course', 'title', 'description', 'order', 'planned_hours']
+        fields = ['course', 'title', 'description']
         widgets = {
             'course': forms.Select(attrs={'class': INPUT_CLASS}),
             'title': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'description': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'order': forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 0}),
-            'planned_hours': forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 0}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for nom in ('description', 'order', 'planned_hours'):
-            self.fields[nom].required = False
+        self.fields['description'].required = False
 
     def clean(self):
         donnees = super().clean()
-        nouveau = self.instance._state.adding
-        if donnees.get('order') is None:
-            if nouveau:
-                course = donnees.get('course')
-                dernier = (course.modules.aggregate(Max('order'))['order__max']
-                           if course else None)
-                donnees['order'] = (dernier or 0) + 1
-            else:
-                donnees['order'] = self.instance.order
-        if donnees.get('planned_hours') is None:
-            donnees['planned_hours'] = 0 if nouveau else self.instance.planned_hours
+        if self.instance._state.adding:
+            course = donnees.get('course')
+            if course:
+                dernier = course.modules.aggregate(Max('order'))['order__max']
+                self.instance.order = (dernier or 0) + 1
+            self.instance.planned_hours = 0
         return donnees
 
 
 class LessonForm(forms.ModelForm):
-    """Leçon d'un module : même tolérance que le module pour l'ordre et les heures."""
+    """Leçon d'un module, rangée automatiquement dans ce module."""
 
     class Meta:
         model = Lesson
-        fields = ['module', 'title', 'objectives', 'order', 'planned_hours']
+        fields = ['module', 'title', 'objectives']
         widgets = {
             'module': forms.Select(attrs={'class': INPUT_CLASS}),
             'title': forms.TextInput(attrs={'class': INPUT_CLASS}),
             'objectives': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'order': forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 0}),
-            'planned_hours': forms.NumberInput(attrs={'class': INPUT_CLASS, 'min': 0}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for nom in ('objectives', 'order', 'planned_hours'):
-            self.fields[nom].required = False
+        self.fields['objectives'].required = False
 
     def clean(self):
         donnees = super().clean()
-        nouveau = self.instance._state.adding
-        if donnees.get('order') is None:
-            if nouveau:
-                module = donnees.get('module')
-                dernier = (module.lessons.aggregate(Max('order'))['order__max']
-                           if module else None)
-                donnees['order'] = (dernier or 0) + 1
-            else:
-                donnees['order'] = self.instance.order
-        if donnees.get('planned_hours') is None:
-            donnees['planned_hours'] = 0 if nouveau else self.instance.planned_hours
+        if self.instance._state.adding:
+            module = donnees.get('module')
+            if module:
+                dernier = module.lessons.aggregate(Max('order'))['order__max']
+                self.instance.order = (dernier or 0) + 1
+            self.instance.planned_hours = 0
         return donnees
 
 
@@ -1068,202 +1051,6 @@ class CourseSessionForm(forms.ModelForm):
                 'ends_at', _("La date de fin doit suivre la date de début.")
             )
         groupes.applique_la_regle(self)
-        return cleaned
-
-
-class SessionRecordForm(forms.ModelForm):
-    class Meta:
-        model = SessionRecord
-        fields = [
-            'date', 'planned_start', 'planned_end', 'actual_start', 'actual_end',
-            'module', 'lesson', 'topic', 'objectives', 'content_covered',
-            'content_remaining', 'next_content', 'exercises_done',
-            'difficulties', 'notes', 'status',
-        ]
-        widgets = {
-            'date': forms.DateInput(
-                attrs={'class': INPUT_CLASS, 'type': 'date'}, format='%Y-%m-%d'),
-            'planned_start': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'planned_end': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'actual_start': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'actual_end': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'module': forms.Select(attrs={'class': INPUT_CLASS}),
-            'lesson': forms.Select(attrs={'class': INPUT_CLASS}),
-            'topic': forms.TextInput(attrs={'class': INPUT_CLASS}),
-            'objectives': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'content_covered': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'content_remaining': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'next_content': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'exercises_done': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'difficulties': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'notes': forms.Textarea(attrs={'class': INPUT_CLASS, 'rows': 2}),
-            'status': forms.Select(attrs={'class': INPUT_CLASS}),
-        }
-
-    def __init__(self, *args, session=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.session = session or getattr(self.instance, 'session', None)
-        self.fields['date'].input_formats = ['%Y-%m-%d']
-        for name in ('planned_start', 'planned_end', 'actual_start', 'actual_end'):
-            self.fields[name].input_formats = ['%H:%M']
-        if self.session:
-            self.fields['module'].queryset = Module.objects.filter(
-                course=self.session.course
-            )
-        module_id = (
-            self.data.get('module')
-            or getattr(self.instance, 'module_id', None)
-        )
-        lessons = Lesson.objects.all()
-        if module_id:
-            lessons = lessons.filter(module_id=module_id)
-        self.fields['lesson'].queryset = lessons.select_related('module')
-
-    def clean(self):
-        cleaned = super().clean()
-        start, end = cleaned.get('planned_start'), cleaned.get('planned_end')
-        if start and end and end <= start:
-            self.add_error('planned_end', _("L'heure de fin doit suivre le début."))
-        a_start, a_end = cleaned.get('actual_start'), cleaned.get('actual_end')
-        if a_start and a_end and a_end <= a_start:
-            self.add_error('actual_end', _("L'heure de fin doit suivre le début."))
-        status = cleaned.get('status')
-        if status == SessionRecord.Status.COMPLETED and not a_start:
-            self.add_error('actual_start',
-                           _("Renseignez l'heure réelle de début pour une séance réalisée."))
-        module = cleaned.get('module')
-        lesson = cleaned.get('lesson')
-        if module and lesson and lesson.module_id != module.id:
-            self.add_error('lesson', _("Cette leçon n'appartient pas au module choisi."))
-        return cleaned
-
-
-class TextbookEntryForm(forms.ModelForm):
-    """Ligne du cahier de texte : les colonnes de la fiche papier du formateur.
-
-    Reprend exactement : date, heures, notions enseignées, nombre d'apprenants
-    et observations.
-    """
-
-    class Meta:
-        model = SessionRecord
-        fields = [
-            'date', 'planned_start', 'planned_end', 'content_covered',
-            'attendee_count', 'notes', 'status',
-        ]
-        labels = {
-            'date': _("Date"),
-            'planned_start': _("Heure de début"),
-            'planned_end': _("Heure de fin"),
-            'content_covered': _("Notions enseignées"),
-            'attendee_count': _("Nombre d'apprenants"),
-            'notes': _("Observations"),
-            'status': _("Statut de la séance"),
-        }
-        widgets = {
-            'date': forms.DateInput(
-                attrs={'class': INPUT_CLASS, 'type': 'date'}, format='%Y-%m-%d'),
-            'planned_start': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'planned_end': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'content_covered': forms.Textarea(
-                attrs={'class': INPUT_CLASS, 'rows': 3,
-                       'placeholder': _("Ex : les composants d'un ordinateur")},
-            ),
-            'attendee_count': forms.NumberInput(
-                attrs={'class': INPUT_CLASS, 'min': 0}),
-            'notes': forms.Textarea(
-                attrs={'class': INPUT_CLASS, 'rows': 2,
-                       'placeholder': _('Observations, matériel, incident…')},
-            ),
-            'status': forms.Select(attrs={'class': INPUT_CLASS}),
-        }
-
-    def __init__(self, *args, session=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.session = session or getattr(self.instance, 'session', None)
-        self.fields['date'].input_formats = ['%Y-%m-%d']
-        for name in ('planned_start', 'planned_end'):
-            self.fields[name].input_formats = ['%H:%M']
-        self.fields['content_covered'].required = True
-
-    def clean(self):
-        cleaned = super().clean()
-        start = cleaned.get('planned_start')
-        end = cleaned.get('planned_end')
-        if start and end and end <= start:
-            self.add_error('planned_end', _("L'heure de fin doit suivre le début."))
-
-        record_date = cleaned.get('date')
-        if self.session and record_date and start:
-            duplicates = SessionRecord.objects.filter(
-                session=self.session, date=record_date, planned_start=start,
-            )
-            if self.instance and self.instance.pk:
-                duplicates = duplicates.exclude(pk=self.instance.pk)
-            if duplicates.exists():
-                raise forms.ValidationError(
-                    _("Une séance est déjà enregistrée à cette date et à cette heure pour ce groupe.")
-                )
-        return cleaned
-
-
-class StudentSessionNoteForm(forms.ModelForm):
-    """Fiche de cours de l'apprenant (après chaque séance)."""
-
-    class Meta:
-        model = StudentSessionNote
-        fields = [
-            'notions_learned', 'difficulties', 'observations',
-            'attended', 'followed_start', 'followed_end',
-        ]
-        labels = {
-            'notions_learned': _("Notions retenues"),
-            'difficulties': _("Difficultés rencontrées"),
-            'observations': _("Observations"),
-            'attended': _("J'étais présent à cette séance"),
-            'followed_start': _("Heure de début suivie"),
-            'followed_end': _("Heure de fin suivie"),
-        }
-        widgets = {
-            'notions_learned': forms.Textarea(
-                attrs={'class': INPUT_CLASS, 'rows': 3,
-                       'placeholder': _("Ce que j'ai appris pendant cette séance")},
-            ),
-            'difficulties': forms.Textarea(
-                attrs={'class': INPUT_CLASS, 'rows': 2,
-                       'placeholder': _("Ce que je n'ai pas compris")},
-            ),
-            'observations': forms.Textarea(
-                attrs={'class': INPUT_CLASS, 'rows': 2,
-                       'placeholder': _('Remarque, question pour le formateur…')},
-            ),
-            'attended': forms.CheckboxInput(attrs={'class': 'ua-check'}),
-            'followed_start': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-            'followed_end': forms.TimeInput(
-                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['notions_learned'].required = True
-        for name in ('followed_start', 'followed_end'):
-            self.fields[name].input_formats = ['%H:%M']
-
-    def clean(self):
-        cleaned = super().clean()
-        start = cleaned.get('followed_start')
-        end = cleaned.get('followed_end')
-        if start and end and end <= start:
-            raise forms.ValidationError(
-                _("L'heure de fin suivie doit être après l'heure de début.")
-            )
         return cleaned
 
 
