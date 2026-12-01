@@ -30,6 +30,9 @@ from .utils import log_audit
 
 PEDAGOGY_ROLES = ('FORMATEUR', 'RESP_PEDA', 'DIRECTION', 'ASSISTANT_ADMIN')
 MANAGE_ROLES = ('FORMATEUR', 'RESP_PEDA', 'DIRECTION')
+# Le poste d'assistant administratif est opérationnel sur les groupes de
+# formation : il pose les groupes (anglais, bureautique…) et les fait suivre.
+GROUP_MANAGE_ROLES = ('SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION', 'ASSISTANT_ADMIN')
 
 
 def _is_manager(user):
@@ -288,9 +291,7 @@ def course_session_list(request):
         'annees': annees,
         'toutes': annee_academique.TOUTES,
         'drapeau': (annee_academique.drapeau(annee) if annee or not annees else ''),
-        'can_manage': request.user.has_any_role(
-            'SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION'
-        ),
+        'can_manage': request.user.has_any_role(*GROUP_MANAGE_ROLES),
     })
 
 
@@ -317,16 +318,14 @@ def course_session_detail(request, session_id):
     return render(request, 'dashboard/pedagogie/course_session_detail.html', {
         'session': session,
         'enrollments': enrollments,
-        'can_manage': request.user.has_any_role(
-            'SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION'
-        ),
+        'can_manage': request.user.has_any_role(*GROUP_MANAGE_ROLES),
         'can_write': _can_write_session(request.user, session),
         'can_chat': session.formateurs.filter(pk=request.user.pk).exists(),
         'today': timezone.localdate(),
     })
 
 
-@role_required('SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 def course_session_create(request):
     form = CourseSessionForm()
     if request.method == 'POST':
@@ -349,7 +348,7 @@ def course_session_create(request):
     })
 
 
-@role_required('SUPER_ADMIN', 'ADMIN', 'RESP_PEDA', 'DIRECTION')
+@role_required(*GROUP_MANAGE_ROLES)
 def course_session_edit(request, session_id):
     session = get_object_or_404(
         CourseSession.objects.select_related('course'), id=session_id

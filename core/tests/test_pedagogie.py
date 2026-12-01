@@ -661,6 +661,57 @@ class CourseSessionGroupTests(PedagogyTestBase):
                     name=f"Groupe {user.primary_role}")
                 self.assertIn(self.formateur, group.formateurs.all())
 
+    def test_assistant_admin_can_create_group(self):
+        """L'assistant administratif gère les groupes de formation."""
+        client = self.client_for(self.assistant)
+        before = CourseSession.objects.count()
+        response = client.post(
+            reverse('core:dashboard:course-session-create'),
+            self.group_payload(name='Groupe Anglais A1'),
+        )
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:course-sessions'),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(CourseSession.objects.count(), before + 1)
+        group = CourseSession.objects.get(name='Groupe Anglais A1')
+        self.assertIn(self.formateur, group.formateurs.all())
+        self.assert_audited('COURSE_SESSION_CREATE', group.pk)
+
+    def test_assistant_admin_can_edit_group(self):
+        url = reverse(
+            'core:dashboard:course-session-edit', args=[self.session.id])
+        response = self.client_for(self.assistant).post(url, self.group_payload(
+            capacity=12,
+            status=CourseSession.Status.ACTIVE,
+            formateurs=[self.formateur.id],
+        ))
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:course-sessions'),
+            fetch_redirect_response=False,
+        )
+        self.session.refresh_from_db()
+        self.assertEqual(self.session.capacity, 12)
+        self.assertEqual(
+            self.session.status, CourseSession.Status.ACTIVE)
+        self.assert_audited('COURSE_SESSION_EDIT', self.session.pk)
+
+    def test_assistant_admin_opens_groups_screens(self):
+        """La liste et la fiche du groupe sont ouvertes avec le bouton CRUD."""
+        client = self.client_for(self.assistant)
+        liste = client.get(reverse('core:dashboard:course-sessions'))
+        self.assertEqual(liste.status_code, 200)
+        self.assertTrue(liste.context['can_manage'])
+        self.assertContains(liste, reverse('core:dashboard:course-session-create'))
+        fiche = client.get(
+            reverse('core:dashboard:course-session-detail', args=[self.session.id]))
+        self.assertEqual(fiche.status_code, 200)
+        self.assertTrue(fiche.context['can_manage'])
+        self.assertContains(fiche, reverse(
+            'core:dashboard:course-session-edit', args=[self.session.id]))
+
     def test_end_before_start_is_rejected(self):
         before = CourseSession.objects.count()
         response = self.manager_client.post(
