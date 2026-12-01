@@ -376,6 +376,75 @@ class AccessRequest(models.Model):
         ordering = ['-created_at']
 
 
+class PasswordResetRequest(models.Model):
+    """Une demande de réinitialisation soumise à la vérification de l'admin.
+
+    Les adresses e-mail du centre sont internes : un lien envoyé directement ne
+    prouve pas que le demandeur est bien le titulaire du compte. La demande est
+    donc d'abord examinée par un administrateur, qui vérifie l'identité du
+    demandeur avant de lui remettre un lien signé, valable trois jours.
+    """
+
+    class Status(models.TextChoices):
+        PENDING = 'PENDING', _("En attente")
+        APPROVED = 'APPROVED', _("Autorisée")
+        REJECTED = 'REJECTED', _("Refusée")
+        USED = 'USED', _("Utilisée")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='password_reset_requests'
+    )
+    email = models.EmailField(_("Adresse e-mail saisie"))
+    note = models.TextField(
+        _("Précisions du demandeur"), blank=True,
+        help_text=_("Nom, téléphone ou tout indice utile à la vérification."),
+    )
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING,
+        db_index=True,
+    )
+    requested_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='reviewed_password_reset_requests',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(_("Motif de la décision"), blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        db_table = 'password_reset_requests'
+        ordering = ['-requested_at']
+        verbose_name = _("Demande de réinitialisation")
+        verbose_name_plural = _("Demandes de réinitialisation")
+
+    def __str__(self):
+        return f"{self.user} — {self.get_status_display()}"  # i18n-exempt: données et libellé déjà traduit
+
+    @property
+    def est_active(self):
+        """Autorisation encore utilisable pour changer le mot de passe."""
+        return (
+            self.status == self.Status.APPROVED
+            and self.used_at is None
+            and self.expires_at is not None
+            and self.expires_at > timezone.now()
+        )
+
+    @property
+    def est_expiree(self):
+        return (
+            self.status == self.Status.APPROVED
+            and self.used_at is None
+            and self.expires_at is not None
+            and self.expires_at <= timezone.now()
+        )
+
+
 class AcademicYear(models.Model):
     """Une année académique, posée par la direction.
 
@@ -1124,6 +1193,7 @@ class Notification(models.Model):
         ACCOUNT_REJECTED = 'ACCOUNT_REJECTED', _("Compte refusé")
         SCHOLARSHIP_STATUS = 'SCHOLARSHIP_STATUS', _("Statut bourse")
         PAYMENT_RECEIVED = 'PAYMENT_RECEIVED', _("Paiement reçu")
+        PASSWORD_RESET = 'PASSWORD_RESET', _("Réinitialisation du mot de passe")
         GENERAL = 'GENERAL', _("Général")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -76,6 +76,11 @@
     {% icon "user-check" %}<span>{% if 'DIRECTION' in user_roles %}{% translate "Demandes d'accès étudiant" %}{% else %}{% translate "Demandes d'accès" %}{% endif %}</span>
     {% if pending_requests %}<span class="ua-nav-count">{{ pending_requests }}</span>{% endif %}
 </a>
+<a href="{% url 'core:dashboard:password-reset-requests' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'password-reset-requests' or request.resolver_match.url_name == 'password-reset-detail' %}is-active{% endif %}">
+    {% icon "shield" %}<span>{% translate "Réinitialisations de mot de passe" %}</span>
+    {% if pending_password_resets %}<span class="ua-nav-count">{{ pending_password_resets }}</span>{% endif %}
+</a>
 <a href="{% url 'core:dashboard:scholarship-review-list' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'scholarship-review-list' or request.resolver_match.url_name == 'scholarship-review-detail' %}is-active{% endif %}">
     {% icon "mail" %}<span>{% translate "Bourses" %}</span>

@@ -6,6 +6,7 @@ from . import groupes
 from .models import (
     User, Role, Permission, UserRole, RolePermission,
     AccessRequest, Course, CourseSession, Enrollment, AcademicYear,
+    PasswordResetRequest,
     Attendance, Payment, Expense,
     ScholarshipApplication, ScholarshipDocument, Destination,
     AccessEvent, Notification, AuditLog, Certificate, ResourceFeedback,
@@ -353,6 +354,25 @@ class MessageAdmin(admin.ModelAdmin):
         for obj in queryset:
             self._journaliser(request, obj)
         super().delete_queryset(request, queryset)
+
+
+@admin.register(PasswordResetRequest)
+class PasswordResetRequestAdmin(ConsultationSeule):
+    """Les demandes se traitent au tableau de bord, jamais depuis l'admin."""
+
+    list_display = ('requested_at', 'user', 'email', 'status',
+                    'reviewed_by', 'reviewed_at')
+    list_filter = ('status',)
+    search_fields = (
+        'user__email', 'user__first_name', 'user__last_name',  # i18n-exempt : relations Django
+        'user__internal_code', 'email',
+    )
+    date_hierarchy = 'requested_at'
+    readonly_fields = (
+        'id', 'user', 'email', 'note', 'status', 'requested_at',
+        'reviewed_by', 'reviewed_at', 'decision_note', 'expires_at',
+        'used_at', 'ip_address', 'user_agent',
+    )
 
 
 admin.site.register(UserRole)

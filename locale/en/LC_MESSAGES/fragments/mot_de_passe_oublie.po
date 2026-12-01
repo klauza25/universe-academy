@@ -5,7 +5,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Language: en\n"
 
-# Mot de passe oublié — pages publiques et e-mail
+# Mot de passe oublié — pages publiques
 msgid "Aucun compte actif ne correspond à cette adresse."
 msgstr "No active account matches this address."
 
@@ -15,23 +15,11 @@ msgstr "At least 8 characters, not too simple and not too close to your personal
 msgid "Ce lien de réinitialisation n'est plus valide : il a peut-être déjà été utilisé ou a expiré. Demandez-en un nouveau."
 msgstr "This reset link is no longer valid: it may have already been used or has expired. Request a new one."
 
-msgid "Ce lien est valable 3 jours et ne peut servir qu'une fois. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste valable."
-msgstr "This link is valid for 3 days and can only be used once. If you did not make this request, ignore this email: your current password remains valid."
-
 msgid "Choisissez un nouveau mot de passe"
 msgstr "Choose a new password"
 
-msgid "Cliquez directement sur ce lien pour choisir un nouveau mot de passe :"
-msgstr "Click this link directly to choose a new password:"
-
-msgid "Mode développement : aucun e-mail n'est envoyé."
-msgstr "Development mode: no email is sent."
-
 msgid "Choisissez un nouveau mot de passe sur"
 msgstr "Choose a new password on"
-
-msgid "Demande de réinitialisation du mot de passe envoyée sur"
-msgstr "Password reset request sent on"
 
 msgid "Demande envoyée"
 msgstr "Request sent"
@@ -39,17 +27,11 @@ msgstr "Request sent"
 msgid "Demander un nouveau lien"
 msgstr "Request a new link"
 
-msgid "Envoyer le lien"
-msgstr "Send the link"
-
-msgid "Indiquez l'adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe."
-msgstr "Enter the email address of your account: we will send you a link to choose a new password."
-
-msgid "Le lien est valable 3 jours et ne peut servir qu'une fois."
-msgstr "The link is valid for 3 days and can only be used once."
-
 msgid "Lien invalide"
 msgstr "Invalid link"
+
+msgid "Mode développement : aucun e-mail n'est envoyé."
+msgstr "Development mode: no email is sent."
 
 msgid "Mot de passe modifié"
 msgstr "Password changed"
@@ -57,17 +39,8 @@ msgstr "Password changed"
 msgid "Mot de passe oublié"
 msgstr "Forgot password"
 
-msgid "Pour choisir un nouveau mot de passe, ouvrez ce lien :"
-msgstr "To choose a new password, open this link:"
-
-msgid "Recevez un lien pour choisir un nouveau mot de passe sur"
-msgstr "Receive a link to choose a new password on"
-
 msgid "Retour à la connexion"
 msgstr "Back to login"
-
-msgid "Si un compte correspond à cette adresse, un e-mail contenant un lien de réinitialisation vient d'être envoyé. Pensez à vérifier les indésirables."
-msgstr "If an account matches this address, an email containing a reset link has just been sent. Remember to check your spam folder."
 
 msgid "Votre mot de passe a été modifié sur"
 msgstr "Your password has been changed on"
@@ -78,5 +51,183 @@ msgstr "Your new password has been saved. You can now log in with it."
 msgid "Vérifiez l'orthographe de l'adresse e-mail utilisée lors de l'inscription."
 msgstr "Check the spelling of the email address used when signing up."
 
-msgid "Vous recevez ce message parce qu'une réinitialisation du mot de passe a été demandée pour votre compte sur"
-msgstr "You are receiving this message because a password reset was requested for your account on"
+# Mot de passe oublié — demande vérifiée par l'administration
+msgid "%(n)s demande(s) en attente de vérification."
+msgstr "%(n)s request(s) awaiting verification."
+
+msgid "%(nom)s (%(email)s, code %(code)s) demande la réinitialisation de son mot de passe. Vérifiez son identité avant d'autoriser le changement."
+msgstr "%(nom)s (%(email)s, code %(code)s) is requesting a password reset. Verify their identity before authorizing the change."
+
+msgid "Adresse IP"
+msgstr "IP address"
+
+msgid "Adresse e-mail saisie"
+msgstr "Email address entered"
+
+msgid "Adresse postale"
+msgstr "Postal address"
+
+msgid "Adresse saisie dans la demande"
+msgstr "Address entered in the request"
+
+msgid "Aucun groupe suivi."
+msgstr "No group followed."
+
+msgid "Aucune demande de réinitialisation."
+msgstr "No password reset requests."
+
+msgid "Autorisation"
+msgstr "Authorization"
+
+msgid "Autorisation expirée"
+msgstr "Authorization expired"
+
+msgid "Autoriser la réinitialisation"
+msgstr "Authorize the reset"
+
+msgid "Autorisée"
+msgstr "Authorized"
+
+msgid "Cette demande a déjà été utilisée."
+msgstr "This request has already been used."
+
+msgid "Cette demande n'a pas encore été autorisée par l'administration, ou son autorisation a expiré. Contactez l'administration pour faire vérifier votre identité."
+msgstr "This request has not yet been authorized by the administration, or its authorization has expired. Contact the administration to have your identity verified."
+
+msgid "Cliquez dans le champ, copiez le lien puis transmettez-le à la personne dont vous avez vérifié l'identité."
+msgstr "Click in the field, copy the link, then give it to the person whose identity you have verified."
+
+msgid "Demande de réinitialisation"
+msgstr "Password reset request"
+
+msgid "Demande de réinitialisation de mot de passe"
+msgstr "Password reset request"
+
+msgid "Demande de réinitialisation du mot de passe transmise sur"
+msgstr "Password reset request submitted on"
+
+msgid "Demande de réinitialisation refusée."
+msgstr "Password reset request denied."
+
+msgid "Demande reçue le %(d)s"
+msgstr "Request received on %(d)s"
+
+msgid "Demandes de réinitialisation"
+msgstr "Password reset requests"
+
+msgid "Demandez la réinitialisation de votre mot de passe sur"
+msgstr "Request a password reset on"
+
+msgid "Demandé le"
+msgstr "Requested on"
+
+msgid "Dernière connexion"
+msgstr "Last login"
+
+msgid "Envoyer la demande"
+msgstr "Send request"
+
+msgid "Facultatif. Ces informations ne servent qu'à vérifier votre identité avant d'autoriser le changement."
+msgstr "Optional. This information is only used to verify your identity before authorizing the change."
+
+msgid "Groupes suivis"
+msgstr "Groups followed"
+
+msgid "Indiquez l'adresse e-mail de votre compte. L'administration vérifiera votre identité avant de vous communiquer un lien de réinitialisation."
+msgstr "Enter your account's email address. The administration will verify your identity before giving you a reset link."
+
+msgid "La demande attend la vérification de l'administration :"
+msgstr "The request is awaiting administration verification:"
+
+msgid "Le lien a expiré le %(d)s. Vous pouvez prolonger l'autorisation de trois jours si l'identité reste vérifiée."
+msgstr "The link expired on %(d)s. You can extend the authorization for three days if the identity is still verified."
+
+msgid "Le lien sera valable 3 jours et ne pourra servir qu'une fois."
+msgstr "The link will be valid for 3 days and can only be used once."
+
+msgid "Lien à remettre au demandeur"
+msgstr "Link to give to the requester"
+
+msgid "Mot de passe changé le %(d)s."
+msgstr "Password changed on %(d)s."
+
+msgid "Mot de passe déjà choisi avec une autorisation précédente."
+msgstr "Password already chosen with a previous authorization."
+
+msgid "Motif de la décision"
+msgstr "Decision reason"
+
+msgid "Motif de la décision (facultatif)"
+msgstr "Decision reason (optional)"
+
+msgid "Navigateur"
+msgstr "Browser"
+
+msgid "Nom, téléphone ou tout indice utile à la vérification."
+msgstr "Name, phone number or any useful clue for verification."
+
+msgid "Par %(n)s"
+msgstr "By %(n)s"
+
+msgid "Prolonger de 3 jours"
+msgstr "Extend by 3 days"
+
+msgid "Précisions du demandeur"
+msgstr "Requester's details"
+
+msgid "Précisions pour l'administration"
+msgstr "Details for the administration"
+
+msgid "Remplacée par une autorisation plus récente."
+msgstr "Replaced by a more recent authorization."
+
+msgid "Reçue le"
+msgstr "Received on"
+
+msgid "Réinitialisation autorisée. Remettez le lien au demandeur après avoir vérifié son identité."
+msgstr "Reset authorized. Give the link to the requester after verifying their identity."
+
+msgid "Réinitialisation du mot de passe"
+msgstr "Password reset"
+
+msgid "Réinitialisation non autorisée"
+msgstr "Reset not authorized"
+
+msgid "Réinitialisations de mot de passe"
+msgstr "Password resets"
+
+msgid "Réinitialisations de mot de passe à vérifier"
+msgstr "Password resets to verify"
+
+msgid "Révoquer l'autorisation"
+msgstr "Revoke authorization"
+
+msgid "Si un compte correspond à cette adresse, votre demande a été transmise à l'administration. Elle vérifiera votre identité avant de vous communiquer un lien de réinitialisation."
+msgstr "If an account matches this address, your request has been sent to the administration. It will verify your identity before giving you a reset link."
+
+msgid "Utilisée"
+msgstr "Used"
+
+msgid "Valable jusqu'au %(d)s, une seule fois."
+msgstr "Valid until %(d)s, once only."
+
+msgid "Vérification d'une réinitialisation"
+msgstr "Password reset verification"
+
+msgid "Vérifier et décider"
+msgstr "Verify and decide"
+
+msgid "Vérifiez l'identité du demandeur (nom, code, téléphone, groupes) avant d'autoriser. En cas de doute, refusez la demande."
+msgstr "Verify the requester's identity (name, code, phone, groups) before authorizing. If in doubt, deny the request."
+
+msgid "Votre nom, votre code étudiant ou votre téléphone si cela peut aider à vous identifier."
+msgstr "Your name, student code or phone number if it can help identify you."
+
+msgid "Vous ne pouvez pas vérifier votre propre demande : un autre administrateur doit l'examiner."
+msgstr "You cannot verify your own request: another administrator must review it."
+
+msgid "Vous êtes le demandeur de cette demande."
+msgstr "You are the requester of this request."
+
+msgid "Les demandes s'examinent entre administrateurs : un collègue doit vérifier votre identité pour autoriser le changement."
+msgstr "Requests are reviewed by administrators: a colleague must verify your identity to authorize the change."

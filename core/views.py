@@ -20,6 +20,7 @@ from django.utils.translation import gettext_lazy as _
 
 from .models import (
     User, Role, UserRole, AccessRequest, AccountStatus,
+    PasswordResetRequest,
     ScholarshipApplication, ScholarshipDocument, Destination,
     Course, CourseSession, Enrollment, Attendance, Payment,
     AccessEvent, Notification, AuditLog,
@@ -404,6 +405,9 @@ def super_admin_dashboard(request):
         'pending_requests': AccessRequest.objects.filter(
             status=AccessRequest.Status.PENDING
         ).count(),
+        'pending_password_resets': PasswordResetRequest.objects.filter(
+            status=PasswordResetRequest.Status.PENDING
+        ).exclude(user=request.user).count(),
         'active_students': students_count(only_active=True),
         'scholarship_pending': ScholarshipApplication.objects.filter(
             status=ScholarshipApplication.Status.SUBMITTED
@@ -1393,6 +1397,9 @@ def admin_dashboard(request):
         'pending_requests': AccessRequest.objects.filter(
             status=AccessRequest.Status.PENDING
         ).count(),
+        'pending_password_resets': PasswordResetRequest.objects.filter(
+            status=PasswordResetRequest.Status.PENDING
+        ).exclude(user=request.user).count(),
         'pending_access_requests': AccessRequest.objects.select_related(
             'user'
         ).filter(status=AccessRequest.Status.PENDING)[:5],

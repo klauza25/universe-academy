@@ -19,6 +19,9 @@ AUDIT_ENTITY_ROUTES = {
     'ScholarshipApplication': (
         'core:dashboard:scholarship-review-detail', 'app_id'
     ),
+    'PasswordResetRequest': (
+        'core:dashboard:password-reset-detail', 'request_id'
+    ),
 }
 
 
