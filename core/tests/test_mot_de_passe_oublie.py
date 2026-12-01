@@ -71,6 +71,42 @@ class MotDePasseOublieTests(BusinessTestBase):
         self.assertRedirects(inconnue, reverse('core:password-reset-done'))
         self.assertEqual(len(mail.outbox), 1)
 
+    # -- Aide au développement ----------------------------------------
+
+    @override_settings(DEBUG=True)
+    def test_le_lien_direct_est_affiche_en_developpement(self):
+        """Sans SMTP, le lien s'affiche à l'écran pour rendre le parcours testable."""
+        response = self.client.post(
+            reverse('core:password-reset'),
+            {'email': self.etudiant.email}, follow=True)
+
+        self.assertContains(response, 'Mode développement')
+        trouve = re.search(r'href="(/reinitialiser/[^"]+)"',
+                           response.content.decode())
+        self.assertIsNotNone(trouve)
+        page = self.client.get(trouve.group(1), follow=True)
+        self.assertContains(page, 'Choisissez un nouveau mot de passe')
+
+    @override_settings(DEBUG=True)
+    def test_adresse_inconnue_n_affiche_aucun_lien_direct(self):
+        response = self.client.post(
+            reverse('core:password-reset'),
+            {'email': 'inconnu@test.local'}, follow=True)
+
+        self.assertNotContains(response, 'Mode développement')
+        self.assertNotContains(response, '/reinitialiser/')
+        self.assertContains(response, 'Aucun compte actif')
+
+    @override_settings(DEBUG=False)
+    def test_aucun_lien_direct_en_production(self):
+        response = self.client.post(
+            reverse('core:password-reset'),
+            {'email': self.etudiant.email}, follow=True)
+
+        self.assertNotContains(response, 'Mode développement')
+        self.assertNotContains(response, 'Aucun compte actif')
+        self.assertEqual(len(mail.outbox), 1)
+
     # -- Réinitialisation ---------------------------------------------
 
     def test_le_lien_valide_change_le_mot_de_passe(self):

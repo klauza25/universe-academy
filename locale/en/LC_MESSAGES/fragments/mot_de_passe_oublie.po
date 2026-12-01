@@ -6,6 +6,9 @@ msgstr ""
 "Language: en\n"
 
 # Mot de passe oublié — pages publiques et e-mail
+msgid "Aucun compte actif ne correspond à cette adresse."
+msgstr "No active account matches this address."
+
 msgid "Au moins 8 caractères, ni trop simple ni trop proche de vos informations personnelles."
 msgstr "At least 8 characters, not too simple and not too close to your personal information."
 
@@ -17,6 +20,12 @@ msgstr "This link is valid for 3 days and can only be used once. If you did not 
 
 msgid "Choisissez un nouveau mot de passe"
 msgstr "Choose a new password"
+
+msgid "Cliquez directement sur ce lien pour choisir un nouveau mot de passe :"
+msgstr "Click this link directly to choose a new password:"
+
+msgid "Mode développement : aucun e-mail n'est envoyé."
+msgstr "Development mode: no email is sent."
 
 msgid "Choisissez un nouveau mot de passe sur"
 msgstr "Choose a new password on"
@@ -65,6 +74,9 @@ msgstr "Your password has been changed on"
 
 msgid "Votre nouveau mot de passe est enregistré. Vous pouvez maintenant vous connecter avec celui-ci."
 msgstr "Your new password has been saved. You can now log in with it."
+
+msgid "Vérifiez l'orthographe de l'adresse e-mail utilisée lors de l'inscription."
+msgstr "Check the spelling of the email address used when signing up."
 
 msgid "Vous recevez ce message parce qu'une réinitialisation du mot de passe a été demandée pour votre compte sur"
 msgstr "You are receiving this message because a password reset was requested for your account on"

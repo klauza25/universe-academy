@@ -6076,3 +6076,16 @@ msgid ""
 msgstr ""
 "You are receiving this message because a password reset was requested for "
 "your account on"
+
+msgid "Cliquez directement sur ce lien pour choisir un nouveau mot de passe :"
+msgstr "Click this link directly to choose a new password:"
+
+msgid "Mode développement : aucun e-mail n'est envoyé."
+msgstr "Development mode: no email is sent."
+
+msgid "Aucun compte actif ne correspond à cette adresse."
+msgstr "No active account matches this address."
+
+msgid ""
+"Vérifiez l'orthographe de l'adresse e-mail utilisée lors de l'inscription."
+msgstr "Check the spelling of the email address used when signing up."
