@@ -6089,3 +6089,40 @@ msgstr "No active account matches this address."
 msgid ""
 "Vérifiez l'orthographe de l'adresse e-mail utilisée lors de l'inscription."
 msgstr "Check the spelling of the email address used when signing up."
+
+msgid ""
+"Ce compte a des paiements ou des certificats : la suppression est refusée "
+"pour préserver l'historique. Désactivez-le à la place."
+msgstr ""
+"This account has payments or certificates: deletion is refused to preserve "
+"the history. Disable it instead."
+
+msgid "Impossible de supprimer le dernier super administrateur actif."
+msgstr "The last active super administrator cannot be deleted."
+
+msgid ""
+"La suppression efface aussi les inscriptions, présences, notifications, "
+"messages et documents liés. Elle est refusée si le compte a des paiements ou"
+" des certificats : dans ce cas, désactivez-le pour conserver l'historique."
+msgstr ""
+"Deletion also removes linked enrollments, attendance records, notifications,"
+" messages and documents. It is refused if the account has payments or "
+"certificates: in that case, disable it to preserve the history."
+
+msgid "Le compte %(email)s a été supprimé."
+msgstr "The account %(email)s has been deleted."
+
+msgid "Supprimer ce compte"
+msgstr "Delete this account"
+
+msgid "Supprimer définitivement"
+msgstr "Delete permanently"
+
+msgid ""
+"Supprimer définitivement le compte %(email)s ? Cette action est "
+"irréversible."
+msgstr ""
+"Permanently delete the account %(email)s? This action cannot be undone."
+
+msgid "Vous ne pouvez pas supprimer votre propre compte."
+msgstr "You cannot delete your own account."

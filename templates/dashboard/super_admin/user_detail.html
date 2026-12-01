@@ -206,4 +206,21 @@
     </p>
 </section>
 {% endif %}
+
+{% if can_delete_user %}
+{% blocktrans with email=profile_user.email asvar var_supprimer_question %}Supprimer définitivement le compte {{ email }} ? Cette action est irréversible.{% endblocktrans %}
+<section class="ua-card ua-card-pad mt-6" style="border-color:#fecdd3;">
+    <h2 class="ua-section-title" style="color:#be123c;">{% translate "Supprimer ce compte" %}</h2>
+    <p class="text-sm ua-muted mt-2">
+        {% translate "La suppression efface aussi les inscriptions, présences, notifications, messages et documents liés. Elle est refusée si le compte a des paiements ou des certificats : dans ce cas, désactivez-le pour conserver l'historique." %}
+    </p>
+    <form method="post" action="{% url 'core:dashboard:user-delete' profile_user.id %}" class="mt-4">
+        {% csrf_token %}
+        <button type="submit" class="ua-btn ua-btn-ghost ua-btn-sm" style="color:#be123c;border-color:#fecdd3;"
+                onclick="return confirm('{{ var_supprimer_question|escapejs }}');">
+            {% icon "trash" %} {% translate "Supprimer définitivement" %}
+        </button>
+    </form>
+</section>
+{% endif %}
 {% endblock %}

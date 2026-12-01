@@ -49,6 +49,15 @@ class UserAdmin(BaseUserAdmin):
         }),
     )
 
+    def has_delete_permission(self, request, obj=None):
+        # Une suppression de compte efface ses inscriptions, messages et
+        # documents, et peut être bloquée par l'historique financier. Le
+        # tableau de bord super administrateur la réserve aux comptes sans
+        # paiement ni certificat, la trace dans l'audit et refuse de supprimer
+        # le dernier super administrateur : cette porte unique évite un
+        # contournement silencieux par l'administration Django.
+        return False
+
     def save_model(self, request, obj, form, change):
         # Le code interne est toujours généré automatiquement, jamais saisi.
         if not obj.internal_code:

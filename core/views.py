@@ -6,6 +6,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.http import HttpResponseForbidden, FileResponse, Http404, JsonResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
@@ -651,6 +652,11 @@ def user_detail(request, user_id):
         'status_choices': AccountStatus.choices,
         'can_manage_access': can_manage,
         'can_manage_users': peut_gerer_comptes(request.user),
+        'can_delete_user': (
+            request.user.has_role(RoleKey.SUPER_ADMIN)
+            and not is_self
+            and not _is_last_active_super_admin(user)
+        ),
         'avatar_form': AvatarForm(),
         'is_self': is_self,
     })
@@ -836,6 +842,58 @@ def user_status_change(request, user_id):
     )
     _warn_student_without_enrollment(request, user)
     return redirect_to_detail
+
+
+@super_admin_required
+def user_delete(request, user_id):
+    """Supprime définitivement un compte, avec les garde-fous de la plateforme.
+
+    La suppression n'est ouverte qu'au super administrateur, jamais sur son
+    propre compte, jamais sur le dernier super administrateur actif. Un compte
+    engagé dans l'historique financier (paiement, certificat) est refusé : la
+    désactivation reste la voie normale pour préserver les écritures. Chaque
+    suppression réussie laisse sa ligne d'audit, écrite dans la même
+    transaction que l'effacement.
+    """
+    redirect_to_detail = redirect(
+        'core:dashboard:user-detail', user_id=user_id)
+    if request.method != 'POST':
+        return redirect_to_detail
+
+    user = get_object_or_404(User, id=user_id)
+    if user.id == request.user.id:
+        messages.error(
+            request, _("Vous ne pouvez pas supprimer votre propre compte."))
+        return redirect_to_detail
+    if _is_last_active_super_admin(user):
+        messages.error(
+            request,
+            _("Impossible de supprimer le dernier super administrateur actif."),
+        )
+        return redirect_to_detail
+
+    resume = {
+        'email': user.email,
+        'internal_code': user.internal_code,
+        'nom': user.get_full_name(),
+    }
+    try:
+        with transaction.atomic():
+            log_audit(
+                request, 'USER_DELETE', 'User', str(user.id), before=resume)
+            user.delete()
+    except ProtectedError:
+        messages.error(
+            request,
+            _("Ce compte a des paiements ou des certificats : la suppression est refusée pour préserver l'historique. Désactivez-le à la place."),
+        )
+        return redirect_to_detail
+
+    messages.success(
+        request,
+        _("Le compte %(email)s a été supprimé.") % {'email': resume['email']},
+    )
+    return redirect('core:dashboard:user-list')
 
 
 @super_admin_required
