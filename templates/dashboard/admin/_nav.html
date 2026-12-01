@@ -29,14 +29,6 @@
    class="ua-nav-link {% if request.resolver_match.url_name == 'student-list' or request.resolver_match.url_name == 'student-detail' or request.resolver_match.url_name == 'student-edit' or request.resolver_match.url_name == 'enrollment-detail' or request.resolver_match.url_name == 'enrollment-edit' %}is-active{% endif %}">
     {% icon "graduation" %}<span>{% translate "Étudiants" %}</span>
 </a>
-<a href="{% url 'core:dashboard:programs' %}"
-   class="ua-nav-link {% if request.resolver_match.url_name == 'programs' or request.resolver_match.url_name == 'module-create' or request.resolver_match.url_name == 'module-edit' or request.resolver_match.url_name == 'lesson-create' or request.resolver_match.url_name == 'lesson-edit' %}is-active{% endif %}">
-    {% icon "book-open" %}<span>{% translate "Pédagogie" %}</span>
-</a>
-<a href="{% url 'core:dashboard:resources' %}"
-   class="ua-nav-link {% if request.resolver_match.url_name == 'resources' or request.resolver_match.url_name == 'resource-create' or request.resolver_match.url_name == 'resource-edit' or request.resolver_match.url_name == 'resource-view' %}is-active{% endif %}">
-    {% icon "book-open" %}<span>{% translate "Ressources" %}</span>
-</a>
 <a href="{% url 'core:dashboard:course-sessions' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'course-sessions' or request.resolver_match.url_name == 'course-session-create' or request.resolver_match.url_name == 'course-session-detail' or request.resolver_match.url_name == 'course-session-edit' or request.resolver_match.url_name == 'group-attendance' %}is-active{% endif %}">
     {% icon "users" %}<span>{% translate "Groupes" %}</span>
@@ -44,6 +36,14 @@
 <a href="{% url 'core:dashboard:attendance-history' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'attendance-history' %}is-active{% endif %}">
     {% icon "clipboard" %}<span>{% translate "Présences" %}</span>
+</a>
+<a href="{% url 'core:dashboard:resources' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'resources' or request.resolver_match.url_name == 'resource-create' or request.resolver_match.url_name == 'resource-edit' or request.resolver_match.url_name == 'resource-view' %}is-active{% endif %}">
+    {% icon "book-open" %}<span>{% translate "Ressources" %}</span>
+</a>
+<a href="{% url 'core:dashboard:programs' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'programs' or request.resolver_match.url_name == 'module-create' or request.resolver_match.url_name == 'module-edit' or request.resolver_match.url_name == 'lesson-create' or request.resolver_match.url_name == 'lesson-edit' %}is-active{% endif %}">
+    {% icon "book-open" %}<span>{% translate "Programmes" %}</span>
 </a>
 <a href="{% url 'core:dashboard:comptabilite-dashboard' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'comptabilite-dashboard' %}is-active{% endif %}">
@@ -57,13 +57,13 @@
    class="ua-nav-link {% if request.resolver_match.url_name == 'accounts' %}is-active{% endif %}">
     {% icon "credit-card" %}<span>{% translate "Caisses & comptes" %}</span>
 </a>
-<a href="{% url 'core:dashboard:direction-dashboard' %}"
-   class="ua-nav-link {% if request.resolver_match.url_name == 'direction-dashboard' %}is-active{% endif %}">
-    {% icon "chart" %}<span>{% translate "Vue direction" %}</span>
-</a>
 <a href="{% url 'core:dashboard:trainer-salaries' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'trainer-salaries' %}is-active{% endif %}">
     {% icon "users" %}<span>{% translate "Salaires des formateurs" %}</span>
+</a>
+<a href="{% url 'core:dashboard:direction-dashboard' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'direction-dashboard' %}is-active{% endif %}">
+    {% icon "chart" %}<span>{% translate "Vue direction" %}</span>
 </a>
 
 <p class="ua-nav-label">{% translate "Supervision" %}</p>
