@@ -15,6 +15,9 @@ msgstr "Reach your workspace in one tap, like an app."
 msgid "Dans Safari, touchez Partager puis « Sur l’écran d’accueil »."
 msgstr "In Safari, tap Share, then “Add to Home Screen”."
 
+msgid "Ouvrez le menu du navigateur, puis choisissez « Installer l’application »."
+msgstr "Open the browser menu, then choose “Install app”."
+
 msgid "Installer"
 msgstr "Install"
 

@@ -66,6 +66,7 @@ class SuggestionInstallationTests(BusinessTestBase):
         self.assertContains(reponse, 'rel="manifest"')
         self.assertContains(reponse, reverse('core:manifest'))
         self.assertContains(reponse, reverse('core:service-worker'))
+        self.assertContains(reponse, 'data-pwa-manual')
 
     def test_la_suggestion_suit_la_langue(self):
         self.client.post(
@@ -97,4 +98,4 @@ class ScriptInstallationTests(SimpleTestCase):
         self.assertIn('appinstalled', source)
         self.assertIn('serviceWorker', source)
         self.assertIn("ua-pwa-install-v1", source)
-        self.assertIn("ua-pwa-shown-v1", source)
+        self.assertIn('aideManuelle', source)

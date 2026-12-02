@@ -5936,3 +5936,7 @@ msgstr "Install"
 
 msgid "Plus tard"
 msgstr "Later"
+
+msgid ""
+"Ouvrez le menu du navigateur, puis choisissez « Installer l’application »."
+msgstr "Open the browser menu, then choose “Install app”."

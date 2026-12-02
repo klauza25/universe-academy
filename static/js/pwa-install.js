@@ -6,13 +6,11 @@
 
     var DEFI = 'ua-pwa-install-v1';
     var INSTALLEE = 'ua-pwa-installed-v1';
-    var VUE = 'ua-pwa-shown-v1';
-    var DELAI = 6000;
+    var DELAI = 1200;
     var RAPPEL = 30 * 24 * 60 * 60 * 1000;
 
     var invitation = null;
     var minuterie = null;
-    var observateur = null;
 
     function lire(cle) {
         try { return window.localStorage.getItem(cle); } catch (erreur) { return null; }
@@ -20,14 +18,6 @@
 
     function ecrire(cle, valeur) {
         try { window.localStorage.setItem(cle, valeur); } catch (erreur) {}
-    }
-
-    function lireSession(cle) {
-        try { return window.sessionStorage.getItem(cle); } catch (erreur) { return null; }
-    }
-
-    function ecrireSession(cle, valeur) {
-        try { window.sessionStorage.setItem(cle, valeur); } catch (erreur) {}
     }
 
     function dejaInstallee() {
@@ -39,11 +29,6 @@
     function dejaReportee() {
         var date = parseInt(lire(DEFI) || '0', 10);
         return !!date && (Date.now() - date) < RAPPEL;
-    }
-
-    function consentementEnAttente() {
-        var bandeau = document.getElementById('cookie-consent');
-        return !!bandeau && !bandeau.hidden;
     }
 
     function masquer() {
@@ -61,27 +46,20 @@
         ecrire(INSTALLEE, '1');
     }
 
+    function ajusterPosition() {
+        // Le bandeau de cookies occupe le bas de l'écran : la suggestion se
+        // place juste au-dessus au lieu de le recouvrir.
+        var bandeau = document.getElementById('cookie-consent');
+        if (bandeau && !bandeau.hidden && bandeau.offsetHeight > 0) {
+            card.style.bottom = (bandeau.offsetHeight + 16) + 'px';
+        } else {
+            card.style.bottom = '';
+        }
+    }
+
     function afficher() {
         if (dejaInstallee() || dejaReportee()) return;
-        if (consentementEnAttente()) {
-            // Le bandeau de cookies occupe déjà le bas de l'écran : la
-            // suggestion attend sa réponse au lieu de se superposer.
-            var bandeau = document.getElementById('cookie-consent');
-            if (!bandeau || !window.MutationObserver || observateur) return;
-            observateur = new MutationObserver(function () {
-                if (!consentementEnAttente()) {
-                    observateur.disconnect();
-                    observateur = null;
-                    afficher();
-                }
-            });
-            observateur.observe(bandeau, { attributes: true, attributeFilter: ['hidden'] });
-            return;
-        }
-        // Une seule apparition par visite : ignorer la carte ne doit pas la
-        // faire resurgir à chaque page.
-        if (lireSession(VUE) === '1') return;
-        ecrireSession(VUE, '1');
+        ajusterPosition();
         card.hidden = false;
     }
 
@@ -90,8 +68,20 @@
         minuterie = window.setTimeout(afficher, DELAI);
     }
 
+    function aideManuelle() {
+        var bouton = card.querySelector('[data-pwa-install]');
+        var aide = card.querySelector('[data-pwa-manual]');
+        if (bouton) bouton.hidden = true;
+        if (aide) aide.hidden = false;
+    }
+
     function installer() {
-        if (!invitation) return;
+        // Sans invitation native, on explique où se trouve l'installation :
+        // la carte reste utile sur les navigateurs qui ne l'émettent pas.
+        if (!invitation) {
+            aideManuelle();
+            return;
+        }
         var bouton = card.querySelector('[data-pwa-install]');
         if (bouton) bouton.disabled = true;
         invitation.prompt();
@@ -134,10 +124,21 @@
                 || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname))) {
         window.navigator.serviceWorker
             .register(card.getAttribute('data-sw-url') || '/sw.js', { scope: '/' })
-            .catch(function () { /* la suggestion reste simplement absente */ });
+            .catch(function () { /* la suggestion reste simplement informative */ });
     }
 
     if (dejaInstallee()) return;
+
+    if (estIosSafari()) consignesIos();
+
+    if (window.MutationObserver) {
+        var bandeau = document.getElementById('cookie-consent');
+        if (bandeau) {
+            new MutationObserver(ajusterPosition).observe(
+                bandeau, { attributes: true, attributeFilter: ['hidden'] });
+        }
+    }
+    window.addEventListener('resize', ajusterPosition);
 
     card.addEventListener('click', function (evenement) {
         if (evenement.target.closest('[data-pwa-dismiss]')) {
@@ -152,13 +153,19 @@
     window.addEventListener('beforeinstallprompt', function (evenement) {
         evenement.preventDefault();
         invitation = evenement;
-        if (!dejaInstallee() && !dejaReportee()) planifier();
+        var bouton = card.querySelector('[data-pwa-install]');
+        var aide = card.querySelector('[data-pwa-manual]');
+        if (bouton) {
+            bouton.hidden = false;
+            bouton.disabled = false;
+        }
+        if (aide) aide.hidden = true;
+        planifier();
     });
 
     window.addEventListener('appinstalled', marquerInstallee);
 
-    if (estIosSafari()) {
-        consignesIos();
-        planifier();
-    }
+    // La suggestion est permanente : elle apparaît même quand le navigateur
+    // n'a pas encore émis beforeinstallprompt.
+    planifier();
 })();
