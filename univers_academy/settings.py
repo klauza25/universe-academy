@@ -114,6 +114,11 @@ STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Couleurs du manifeste PWA : la barre du système et l'écran de démarrage
+# reprennent l'accent de l'application.
+PWA_THEME_COLOR = '#5b5bf6'
+PWA_BACKGROUND_COLOR = '#ffffff'
+
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 

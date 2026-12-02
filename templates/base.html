@@ -9,6 +9,11 @@
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     {% static 'img/logo-univers.jpg' as social_image %}
     <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="manifest" href="{% url 'core:manifest' %}">
+    <meta name="theme-color" content="#5b5bf6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="{{ plateforme.nom }}">
+    <link rel="apple-touch-icon" href="{% static 'img/pwa/apple-touch-icon.png' %}">
     <meta property="og:title" content="{% block social_title %}{{ plateforme.nom }}{% endblock %}">
     <meta property="og:description" content="{{ plateforme.nom }} — {{ plateforme.signature }}">
     <meta property="og:type" content="website">
@@ -217,8 +222,11 @@
         </div>
     </aside>
 
+    {% include 'partials/pwa_install.html' %}
+
     {% block extra_scripts %}{% endblock %}
     <script src="{% static 'js/global-loading.js' %}" defer></script>
     <script src="{% static 'js/cookie-consent.js' %}" defer></script>
+    <script src="{% static 'js/pwa-install.js' %}" defer></script>
 </body>
 </html>

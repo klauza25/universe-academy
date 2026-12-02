@@ -5921,3 +5921,18 @@ msgid ""
 msgstr ""
 "Requests are reviewed by administrators: a colleague must verify your "
 "identity to authorize the change."
+
+msgid "Installer l’application"
+msgstr "Install the app"
+
+msgid "Accédez à votre espace en un geste, comme une application."
+msgstr "Reach your workspace in one tap, like an app."
+
+msgid "Dans Safari, touchez Partager puis « Sur l’écran d’accueil »."
+msgstr "In Safari, tap Share, then “Add to Home Screen”."
+
+msgid "Installer"
+msgstr "Install"
+
+msgid "Plus tard"
+msgstr "Later"
