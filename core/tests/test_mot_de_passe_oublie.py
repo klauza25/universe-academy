@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Notification, PasswordResetRequest
+from core.taches import tableau_des_files
 from core.views_auth import lien_de_reinitialisation
 
 from .base import BusinessTestBase, TEST_PASSWORD
@@ -91,6 +92,23 @@ class MotDePasseOublieTests(DemandeMotDePasseMixin, BusinessTestBase):
             user=self.etudiant,
             notification_type=Notification.Type.PASSWORD_RESET,
         ).exists())
+
+    def test_la_cloche_liste_la_demande_pour_les_admins(self):
+        """Le travail attendu remonte aussi dans la cloche de la barre."""
+        self.demander()
+
+        taches, notifications, total = tableau_des_files(self.super_admin)
+        files = {tache['nom']: tache['nombre'] for tache in taches}
+        self.assertEqual(
+            files["Réinitialisations de mot de passe à vérifier"], 1)
+        self.assertIn(
+            Notification.objects.get(
+                user=self.super_admin,
+                notification_type=Notification.Type.PASSWORD_RESET,
+            ),
+            list(notifications),
+        )
+        self.assertGreaterEqual(total, 2)  # la tâche + la notification non lue
 
     def test_une_adresse_inconnue_ne_revele_rien(self):
         connue = self.demander()
