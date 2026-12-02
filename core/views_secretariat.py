@@ -9,6 +9,7 @@ from django.db.models import Q, Sum
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 
 from . import annee_academique
@@ -275,6 +276,22 @@ def student_detail(request, student_id):
     })
 
 
+def _retour_apres_ajout_groupe(request, student):
+    """Retour à l'écran d'origine, fiche secrétariat par défaut.
+
+    Le même geste sert depuis la fiche étudiant du secrétariat et depuis la
+    fiche utilisateur du super administrateur : ``next`` ramène chacun chez lui.
+    """
+    cible = request.POST.get('next') or ''
+    if cible and url_has_allowed_host_and_scheme(
+        cible,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(cible)
+    return redirect('core:dashboard:student-detail', student_id=student.id)
+
+
 @role_required(*SECRETARIAT_ROLES)
 def student_add_group(request, student_id):
     """Ajoute rapidement un étudiant à un groupe depuis sa fiche.
@@ -285,14 +302,12 @@ def student_add_group(request, student_id):
     """
     student = get_object_or_404(_students_queryset(), id=student_id)
     if request.method != 'POST':
-        return redirect('core:dashboard:student-detail',
-                        student_id=student.id)
+        return _retour_apres_ajout_groupe(request, student)
 
     form = StudentGroupForm(request.POST, student=student)
     if not form.is_valid():
         messages.error(request, _("Choisissez un groupe valide."))
-        return redirect('core:dashboard:student-detail',
-                        student_id=student.id)
+        return _retour_apres_ajout_groupe(request, student)
 
     session = form.cleaned_data['session']
     enrollment, created = Enrollment.objects.get_or_create(
@@ -311,8 +326,7 @@ def student_add_group(request, student_id):
     if not created:
         messages.info(
             request, _("Cet étudiant est déjà inscrit à ce groupe."))
-        return redirect('core:dashboard:student-detail',
-                        student_id=student.id)
+        return _retour_apres_ajout_groupe(request, student)
 
     log_audit(
         request, 'ENROLLMENT_CREATE', 'Enrollment', str(enrollment.id),
@@ -320,7 +334,10 @@ def student_add_group(request, student_id):
             'student': str(student.id),
             'session': str(session.id),
             'net': enrollment.net_amount,
-            'source': 'student-detail',
+            'source': (
+                'user-detail' if request.POST.get('next')
+                else 'student-detail'
+            ),
         },
     )
     messages.success(
@@ -330,7 +347,7 @@ def student_add_group(request, student_id):
             'groupe': session.display_name,
         },
     )
-    return redirect('core:dashboard:student-detail', student_id=student.id)
+    return _retour_apres_ajout_groupe(request, student)
 
 
 @business_write_required(*SECRETARIAT_ROLES)

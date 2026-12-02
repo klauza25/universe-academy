@@ -1,9 +1,11 @@
 """Gestion des rôles et des accès depuis la fiche utilisateur du dashboard."""
+from datetime import timedelta
+
 from django.urls import reverse
 from django.utils import timezone
 
 from core.models import (
-    AccountStatus, AuditLog, Enrollment, RoleKey, User, UserRole,
+    AccountStatus, AuditLog, CourseSession, Enrollment, RoleKey, User, UserRole,
 )
 from core.views import _is_last_active_super_admin
 
@@ -404,3 +406,70 @@ class StudentAccountEnrollmentTests(BusinessTestBase):
             follow=True,
         )
         self.assertContains(response, "sans inscription")
+
+class StudentFormationPanelTests(BusinessTestBase):
+    """La fiche utilisateur d'un étudiant gère aussi ses formations."""
+
+    def detail_url(self, user):
+        return reverse(DETAIL_URL, args=[user.id])
+
+    def make_second_session(self):
+        return CourseSession.objects.create(
+            course=self.course,
+            starts_at=self.today + timedelta(days=10),
+            ends_at=self.today + timedelta(days=100),
+            status=CourseSession.Status.PLANNED,
+        )
+
+    def test_student_sheet_lists_formations_and_add_form(self):
+        second = self.make_second_session()
+        response = self.client_for(self.super_admin).get(
+            self.detail_url(self.etudiant))
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['est_etudiant'])
+        self.assertIsNotNone(response.context['add_group_form'])
+        self.assertContains(response, 'Formations et inscriptions')
+        self.assertContains(response, 'Ajouter un groupe')
+        self.assertContains(response, self.course.title)
+        self.assertIn(
+            second,
+            response.context['add_group_form'].fields['session'].queryset,
+        )
+
+    def test_non_student_sheet_has_no_formation_panel(self):
+        response = self.client_for(self.super_admin).get(
+            self.detail_url(self.formateur))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context['est_etudiant'])
+        self.assertNotContains(response, 'Formations et inscriptions')
+
+    def test_super_admin_adds_formation_and_stays_on_user_sheet(self):
+        second = self.make_second_session()
+        response = self.client_for(self.super_admin).post(
+            reverse('core:dashboard:student-add-group',
+                    args=[self.etudiant.id]),
+            {'session': second.pk, 'next': self.detail_url(self.etudiant)},
+        )
+        self.assertRedirects(
+            response, self.detail_url(self.etudiant),
+            fetch_redirect_response=False,
+        )
+        enrollment = Enrollment.objects.get(
+            student=self.etudiant, session=second)
+        self.assertEqual(enrollment.status, Enrollment.Status.ACTIVE)
+        self.assertEqual(enrollment.net_amount, self.course.fee_amount)
+        self.assert_audited('ENROLLMENT_CREATE', enrollment.pk)
+
+    def test_external_next_is_ignored(self):
+        second = self.make_second_session()
+        response = self.client_for(self.super_admin).post(
+            reverse('core:dashboard:student-add-group',
+                    args=[self.etudiant.id]),
+            {'session': second.pk, 'next': 'https://exemple.invalid/'},
+        )
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:student-detail',
+                    args=[self.etudiant.id]),
+            fetch_redirect_response=False,
+        )

@@ -92,6 +92,53 @@
     </section>
 </div>
 
+{% if est_etudiant %}
+<section class="ua-card ua-card-pad mt-6">
+    <h2 class="ua-section-title mb-4">{% translate "Formations et inscriptions" %}</h2>
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Formation" %}</th>
+                    <th>{% translate "Date début" %}</th>
+                    <th>{% translate "Statut" %}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for enrollment in enrollments %}
+                <tr>
+                    <td class="ua-cell-title"><a href="{% url 'core:dashboard:course-session-detail' enrollment.session.id %}">{{ enrollment.session.display_name }}</a></td>
+                    <td>{{ enrollment.start_date|date:"d/m/Y"|default:"—" }}</td>
+                    <td>{{ enrollment.get_status_display }}</td>
+                    <td><a class="ua-btn ua-btn-ghost ua-btn-sm" href="{% url 'core:dashboard:enrollment-detail' enrollment.id %}">{% translate "Détail" %}</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="ua-empty">{% translate "Aucune inscription." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="mt-5 pt-4" style="border-top:1px solid var(--ua-line);">
+        <h3 class="text-sm font-semibold mb-1">{% translate "Ajouter un groupe" %}</h3>
+        {% if a_des_groupes %}
+        <p class="text-xs ua-muted mb-3">{% translate "Inscrire cet étudiant à un autre groupe de formation." %}</p>
+        <form method="post" action="{% url 'core:dashboard:student-add-group' profile_user.id %}" class="flex flex-col sm:flex-row sm:items-end gap-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'core:dashboard:user-detail' profile_user.id %}">
+            <div class="flex-1 min-w-0">
+                <label for="{{ add_group_form.session.id_for_label }}" class="block text-xs ua-muted mb-1">{{ add_group_form.session.label }}</label>
+                {{ add_group_form.session }}
+            </div>
+            <button type="submit" class="ua-btn ua-btn-primary">{% icon "user-plus" %} {% translate "Ajouter" %}</button>
+        </form>
+        {% else %}
+        <p class="text-xs ua-muted mt-2">{% translate "Aucun autre groupe disponible pour cet étudiant." %}</p>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
 {% if can_manage_access %}
 <section id="photo" class="ua-card ua-card-pad mt-6 max-w-sm">
     <h2 class="ua-section-title mb-4">{% translate "Photo de profil" %}</h2>

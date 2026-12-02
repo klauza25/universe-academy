@@ -37,7 +37,7 @@ from .forms import (
     LoginForm, RegisterForm, UserCreateForm, UserEditForm,
     AccessApprovalForm, AccessRequestCompletionForm, enrollable_sessions,
     AvatarForm, ScholarshipApplicationForm, ScholarshipDocumentForm,
-    AccessEventForm
+    AccessEventForm, StudentGroupForm,
 )
 from .decorators import (
     active_account_required, business_write_required, permission_required,
@@ -644,10 +644,27 @@ def user_detail(request, user_id):
     is_self = request.user.id == user.id
     can_manage = peut_gerer_comptes(request.user) and not is_self
 
+    # Un étudiant peut suivre plusieurs formations : sa fiche les liste et
+    # permet d'ouvrir un nouveau dossier sans passer par le secrétariat.
+    est_etudiant = user.has_role(RoleKey.ETUDIANT)
+    enrollments = (
+        user.enrollments.select_related('session__course')
+        .order_by('-enrolled_at')
+        if est_etudiant else Enrollment.objects.none()
+    )
+    add_group_form = StudentGroupForm(student=user) if est_etudiant else None
+
     return render(request, 'dashboard/super_admin/user_detail.html', {
         'profile_user': user,
         'audit_entries': audit,
         'held_role_keys': held_keys,
+        'est_etudiant': est_etudiant,
+        'enrollments': enrollments,
+        'add_group_form': add_group_form,
+        'a_des_groupes': (
+            add_group_form.fields['session'].queryset.exists()
+            if add_group_form else False
+        ),
         'available_roles': (
             roles_attribuables_depuis_fiche(request.user)
             .exclude(key__in=held_keys).order_by('label')
