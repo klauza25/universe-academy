@@ -196,6 +196,31 @@ class StudentManagementTests(SecretariatTestBase):
         self.assertEqual(enrollment.registered_by, self.secretaire)
         self.assert_audited('ENROLLMENT_CREATE', enrollment.pk)
 
+    def test_elevated_roles_can_quick_add_a_group(self):
+        """SUPER_ADMIN et ADMIN gèrent les groupes : l'ajout leur est ouvert."""
+        for user in (self.super_admin, self.admin):
+            with self.subTest(role=user.primary_role):
+                student = self.make_user(
+                    RoleKey.ETUDIANT,
+                    f'groupe-{user.primary_role.lower()}@test.local',
+                )
+                second_session = self.make_second_session()
+                response = self.client_for(user).post(
+                    reverse('core:dashboard:student-add-group',
+                            args=[student.pk]),
+                    {'session': second_session.pk},
+                )
+                self.assertRedirects(
+                    response,
+                    reverse('core:dashboard:student-detail',
+                            args=[student.pk]),
+                    fetch_redirect_response=False,
+                )
+                enrollment = Enrollment.objects.get(
+                    student=student, session=second_session)
+                self.assertEqual(enrollment.registered_by, user)
+                self.assert_audited('ENROLLMENT_CREATE', enrollment.pk)
+
     def test_quick_add_refuses_a_group_already_followed(self):
         response = self.client.post(
             reverse('core:dashboard:student-add-group',

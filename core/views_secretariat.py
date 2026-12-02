@@ -228,9 +228,11 @@ def student_detail(request, student_id):
                 ),
             })
 
+    # Les rôles élevés gèrent aussi les groupes : le bloc « Ajouter un groupe »
+    # leur reste visible sur la fiche étudiant, comme le CRUD des groupes.
     can_add_group = (
-        not request.user.is_elevated
-        and request.user.has_any_role(*SECRETARIAT_ROLES)
+        request.user.is_elevated
+        or request.user.has_any_role(*SECRETARIAT_ROLES)
     )
     add_group_form = (
         StudentGroupForm(student=student) if can_add_group else None
@@ -273,7 +275,7 @@ def student_detail(request, student_id):
     })
 
 
-@business_write_required(*SECRETARIAT_ROLES)
+@role_required(*SECRETARIAT_ROLES)
 def student_add_group(request, student_id):
     """Ajoute rapidement un étudiant à un groupe depuis sa fiche.
 

@@ -355,7 +355,6 @@ class ElevatedBusinessAccessTests(BusinessTestBase):
         cases = (
             ('student-create', []),
             ('student-edit', [self.etudiant.id]),
-            ('student-add-group', [self.etudiant.id]),
             ('enrollment-create', []),
             ('visit-create', []),
             ('prospect-create', []),
