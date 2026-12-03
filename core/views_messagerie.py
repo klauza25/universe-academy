@@ -44,9 +44,11 @@ def _destinataire(request):
 
 
 def _peut_lire_groupe(user, session):
-    """Membre du groupe : apprenant inscrit ou formateur affecté."""
+    """Membre du groupe, ou compte d'administration transversal."""
     if not session:
         return False
+    if user.is_elevated:
+        return True
     if session.formateurs.filter(pk=user.pk).exists():
         return True
     return Enrollment.objects.filter(
@@ -66,6 +68,10 @@ def _conversation_pour(user, conversation_id):
         if not _peut_lire_groupe(user, conversation.group):
             raise Http404
         conversation.synchroniser_participants()
+        # L'administration peut intervenir sans être étudiante ni formatrice :
+        # son accès devient une participation réelle au fil.
+        if user.is_elevated:
+            conversation.participants.add(user)
     elif not conversation.participants.filter(pk=user.pk).exists():
         raise Http404
     return conversation
@@ -73,17 +79,22 @@ def _conversation_pour(user, conversation_id):
 
 def _conversations_de(user):
     """Fils directs et fils de groupe accessibles, créés à la première visite."""
-    groupes = CourseSession.objects.filter(
-        Q(formateurs=user)
-        | Q(
-            enrollments__student=user,
-            enrollments__status__in=[
-                Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED,
-            ],
-        )
-    ).distinct()
+    if user.is_elevated:
+        groupes = CourseSession.objects.all()
+    else:
+        groupes = CourseSession.objects.filter(
+            Q(formateurs=user)
+            | Q(
+                enrollments__student=user,
+                enrollments__status__in=[
+                    Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED,
+                ],
+            )
+        ).distinct()
     for session in groupes:
-        Conversation.pour_groupe(session)
+        conversation, _ = Conversation.pour_groupe(session)
+        if user.is_elevated:
+            conversation.participants.add(user)
     return Conversation.objects.filter(participants=user).select_related(
         'group__course'
     )
@@ -170,6 +181,8 @@ def group_conversation(request, session_id):
     if not _peut_lire_groupe(request.user, session):
         raise Http404
     conversation, cree = Conversation.pour_groupe(session)
+    if request.user.is_elevated:
+        conversation.participants.add(request.user)
     if cree:
         log_audit(
             request, 'MESSAGE_GROUP_OPEN', 'Conversation', conversation.id,

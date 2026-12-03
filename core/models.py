@@ -1304,7 +1304,10 @@ class Conversation(models.Model):
             )
             | models.Q(sessions_taught__id=self.group_id)
         ).distinct()
-        self.participants.set(membres)
+        # Un administrateur qui a ouvert le fil reste membre : la
+        # resynchronisation ne doit pas le retirer à chaque message.
+        admins = self.participants.filter(roles__key__in=ELEVATED_ROLES)
+        self.participants.set(list(membres) + list(admins))
 
     def interlocuteur(self, user):
         return self.participants.exclude(pk=user.pk).first()

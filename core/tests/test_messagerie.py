@@ -589,11 +589,40 @@ class MessagerieGroupeTest(BusinessTestBase):
         self.client_for(self.etudiant).get(self.group_url())
         conversation = Conversation.objects.get(group=self.session)
 
-        response = self.client_for(self.admin).get(
+        response = self.client_for(self.assistant).get(
             self.detail_url(conversation)
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_admin_ouvre_et_discute_dans_le_groupe(self):
+        response = self.client_for(self.admin).get(self.group_url())
+
+        self.assertEqual(response.status_code, 302)
+        conversation = Conversation.objects.get(group=self.session)
+        self.assertIn(self.admin, conversation.participants.all())
+
+        response = self.client_for(self.admin).post(
+            self.send_url(conversation),
+            {'body': 'Message de l’administration'},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            Message.objects.filter(
+                conversation=conversation,
+                sender=self.admin,
+                body='Message de l’administration',
+            ).exists()
+        )
+
+    def test_chat_du_groupe_est_propose_a_l_admin_sur_la_fiche(self):
+        response = self.client_for(self.admin).get(reverse(
+            'core:dashboard:course-session-detail', args=[self.session.id]
+        ))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.group_url())
 
     def test_inscription_annulee_ferme_lacces_au_chat(self):
         self.enrollment.status = Enrollment.Status.CANCELLED
@@ -640,6 +669,15 @@ class MessagerieGroupeTest(BusinessTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.session.display_name)
         self.assertContains(response, 'Conversation de groupe')
+
+    def test_admin_voit_le_groupe_dans_sa_messagerie_sans_l_avoir_ouvert(self):
+        response = self.client_for(self.admin).get(self.liste_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.session.display_name)
+        self.assertContains(response, 'Conversation de groupe')
+        conversation = Conversation.objects.get(group=self.session)
+        self.assertIn(self.admin, conversation.participants.all())
 
     def test_le_fil_de_groupe_affiche_le_titre_du_groupe(self):
         self.client_for(self.etudiant).get(self.group_url())

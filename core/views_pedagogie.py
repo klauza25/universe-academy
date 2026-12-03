@@ -320,7 +320,10 @@ def course_session_detail(request, session_id):
         'enrollments': enrollments,
         'can_manage': request.user.has_any_role(*GROUP_MANAGE_ROLES),
         'can_write': _can_write_session(request.user, session),
-        'can_chat': session.formateurs.filter(pk=request.user.pk).exists(),
+        'can_chat': (
+            request.user.is_elevated
+            or session.formateurs.filter(pk=request.user.pk).exists()
+        ),
         'today': timezone.localdate(),
     })
 
