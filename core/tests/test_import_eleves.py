@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
 
 from core import data_tools as outils
 from core import eleves_import as import_eleves
@@ -491,17 +492,59 @@ class EcritureEnBaseTests(TestCase):
         self.importer([Ligne(mois=[])], [fiche()], '--ecrire', '--efface')
         self.assertEqual(Enrollment.objects.count(), 2)
 
-    def test_efface_refuse_de_supprimer_sans_le_dire(self):
+    def test_sans_efface_un_dossier_absent_du_classeur_reste_intact(self):
         eleve = User.objects.create_user(email='demo@x.com', password='x', first_name='Alice',
                                          last_name='Mabiala')
         session = CourseSession.objects.create(
             course=self.cours, starts_at=dt.date(2026, 10, 12), ends_at=dt.date(2027, 7, 12),
             schedule='Lun-Ven', status='ACTIVE')
-        Enrollment.objects.create(student=eleve, session=session, net_amount=225000)
-        with self.assertRaises(CommandError) as refuse:
-            self.importer([Ligne(mois=[])], [fiche()], '--ecrire')
-        self.assertIn('--efface', str(refuse.exception))
+        dossier = Enrollment.objects.create(student=eleve, session=session, net_amount=225000)
+
+        self.importer([Ligne(mois=[])], [fiche()], '--ecrire')
+
+        dossier.refresh_from_db()
+        self.assertEqual(Enrollment.objects.count(), 2)  # la démo et la ligne du classeur
+        self.assertNotIn(import_eleves.MARQUE, dossier.notes)
+        self.assertTrue(Enrollment.objects.filter(student=eleve).exists())
+
+    def test_sans_efface_une_inscription_reprise_du_classeur_est_fusionnee(self):
+        """Un dossier ouvert au guichet et repris par le classeur est adopté, pas doublé."""
+        eleve = User.objects.create_user(email='brivah@test.local', password='x',
+                                          first_name='Brivah', last_name='LOUAMBA')
+        eleve.roles.add(Role.objects.get(key=RoleKey.ETUDIANT))
+        session = CourseSession.objects.create(
+            course=self.cours, starts_at=dt.date(2026, 10, 12),
+            ends_at=dt.date(2027, 7, 12), schedule='Anglais — saisi au guichet',
+            status='ACTIVE')
+        dossier = Enrollment.objects.create(
+            student=eleve, session=session, net_amount=225000,
+            notes='Dossier ouvert au guichet')
+        encaissement = Payment.objects.create(
+            enrollment=dossier, amount=25000, method=Payment.Method.CASH,
+            paid_at=timezone.make_aware(dt.datetime(2026, 11, 1, 12, 0)),
+            note='Encaissement guichet')
+
+        self.importer([Ligne(date_inscription=dt.date(2026, 10, 12),
+                             mois=[une_case_mois(11, 'NOVEMBRE', 25000)])],
+                      [fiche()], '--ecrire')
+
         self.assertEqual(Enrollment.objects.count(), 1)
+        dossier.refresh_from_db()
+        self.assertIn('Dossier ouvert au guichet', dossier.notes)
+        self.assertIn(import_eleves.MARQUE, dossier.notes)
+        self.assertEqual(Payment.objects.count(), 1)
+        encaissement.refresh_from_db()
+        self.assertIn('Encaissement guichet', encaissement.note)
+        self.assertIn(import_eleves.MARQUE, encaissement.note)
+
+        # Une mensualité apparue plus tard dans le classeur complète le dossier,
+        # sans réécrire l'encaissement déjà fait au guichet.
+        self.importer([Ligne(date_inscription=dt.date(2026, 10, 12),
+                             mois=[une_case_mois(12, 'DECEMBRE', 25000)])],
+                      [fiche()], '--ecrire')
+        self.assertEqual(Payment.objects.count(), 2)
+        self.assertEqual(
+            dossier.payments.filter(note__contains=import_eleves.MARQUE).count(), 2)
 
     def test_efface_supprime_inscriptions_et_entrees_de_caisse_sauf_les_sorties(self):
         eleve = User.objects.create_user(email='demo@x.com', password='x', first_name='Alice',

@@ -736,8 +736,9 @@ class Command(BaseCommand):
             '',
             'Les lignes venues des classeurs se reconnaissent à leur marque : une commande '
             '`importer_etudiants` relancée les retrouve et ne les duplique pas. Une ligne sans '
-            'marque est une écriture de l\'application : elle ne bouge que si l\'opérateur donne '
-            '`--efface`, après une copie de `db.sqlite3` dans `backups/`.',
+            'marque est une écriture de l\'application : si le classeur la reprend, elle est '
+            'conservée et adoptée sous la marque ; sinon elle reste intacte. `--efface` ne sert '
+            'qu\'à repartir du classeur seul, après copie de `db.sqlite3` dans `backups/`.',
             '',
         ])
 

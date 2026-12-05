@@ -13,10 +13,11 @@ registre restent à la saisie manuelle au guichet ; les mois antérieurs à nove
     python manage.py importer_etudiants --efface              # montre aussi ce que « effacer » couvre
     python manage.py importer_etudiants --ecrire --efface     # après copie de db.sqlite3 dans backups/
 
-Gardes : sans ``--efface``, une inscription déjà saisie dans l'application fait refuser l'écriture —
-rien n'est supprimé en douce ; les lignes posées par une importation marquée se retrouvent sous
-leur marque et ne se dupliquent pas ; un doublon du classeur est signalé, jamais écrit ; un
-intitulé de formation seulement ressemblant est écarté.
+Gardes : sans ``--efface``, une inscription déjà saisie dans l'application et reprise par le
+classeur est conservée, marquée comme importée, puis réutilisée pour les paiements — rien n'est
+supprimé en douce ni doublé ; les lignes posées par une importation marquée se retrouvent sous
+leur marque ; un dossier saisi dans l'app mais absent du classeur reste intact ; un doublon du
+classeur est signalé, jamais écrit ; un intitulé de formation seulement ressemblant est écarté.
 """
 from __future__ import annotations
 
@@ -105,20 +106,17 @@ class Command(BaseCommand):
         if not options['ecrire']:
             self.stdout.write(self.style.WARNING(
                 '\nPrévisualisation : rien n\'a été écrit. Sauvegardez db.sqlite3 dans backups/, '
-                'puis relancez avec --ecrire' + (' --efface' if purge['inscriptions'] else '')
-                + '.'))
+                'puis relancez avec --ecrire. Les dossiers saisis dans l\'application et repris '
+                'par le classeur seront conservés et marqués ; --efface reste disponible pour '
+                'repartir du classeur seul.'))
             return
-        if purge['inscriptions'] and not options['efface']:
-            raise CommandError(
-                f'{purge["inscriptions"]} inscription(s) et {purge["paiements"]} paiement(s) '
-                'saisis dans l\'application sont repris par le classeur. Ils ne se fusionnent '
-                'pas : relancez avec --efface pour les supprimer, ou changez de classeur.')
 
         ecrits = self._ecrire(plan, options)
         self.stdout.write(self.style.SUCCESS(
             f'\nÉcrit : {ecrits["comptes"]} compte(s) étudiant(s) créé(s), '
             f'{ecrits["comptes_repris"]} repris, {ecrits["groupes"]} groupe(s), '
-            f'{ecrits["inscriptions"]} inscription(s), {ecrits["paiements"]} paiement(s) '
+            f'{ecrits["inscriptions"]} inscription(s), {ecrits["fusionnees"]} repris du classeur '
+            f'sans doublon, {ecrits["paiements"]} paiement(s) '
             f'({self._fcfa(ecrits["montant"])}), {ecrits["caisse"]} écriture(s) de caisse.'))
         if ecrits['sutes']:
             self.stdout.write(self.style.WARNING(
@@ -208,6 +206,14 @@ class Command(BaseCommand):
             enrollment_id__in=list(cls._saisies_dans_l_app().values_list('id', flat=True)),
         ).delete()
         cls._saisies_dans_l_app().delete()
+
+    @staticmethod
+    def _ajouter_marque(note: str | None) -> tuple[str, bool]:
+        """Adopte une ligne déjà dans l'app sans effacer ce que le secrétariat a noté."""
+        note = note or ''
+        if MARQUE in note:
+            return note, False
+        return (f'{note} | {MARQUE} — repris du classeur').strip(' |'), True
 
     # ------------------------------------------------------------------
     def _ecrire(self, plan, options) -> Counter:
@@ -310,9 +316,17 @@ class Command(BaseCommand):
             return None
         existante = Enrollment.objects.filter(student=student, session=session).first()
         if existante:
-            # Une inscription déjà là est une écriture engagée : ses paiements ne se rejouent pas.
-            ecrits['sutes'] += 1
-            return None
+            # Le dossier saisi dans l'app est une écriture engagée : on le garde, on
+            # l'adopte sous la marque de l'import, et on laisse ses paiements venir
+            # compléter l'historique du classeur sans les rejouer à l'identique.
+            notes, ajoute = Command._ajouter_marque(existante.notes)
+            if ajoute:
+                existante.notes = notes
+                existante.save(update_fields=['notes'])
+                ecrits['fusionnees'] += 1
+            else:
+                ecrits['sutes'] += 1
+            return existante
         ecrits['inscriptions'] += 1
         return Enrollment.objects.create(
             student=student, session=session, status=inscription.statut,
@@ -324,11 +338,6 @@ class Command(BaseCommand):
     @staticmethod
     def _ecrire_paiement(paiement, dossier, agent, caisse, categorie, ecrits) -> None:
         instants = timezone.make_aware(dt.datetime.combine(paiement.jour, MIDI))
-        if Payment.objects.filter(enrollment=dossier, amount=paiement.montant,
-                                  paid_at__date=paiement.jour,
-                                  note__startswith=MARQUE).exists():
-            ecrits['sutes'] += 1
-            return
         motif = (
             Payment.Motif.MONTHLY if paiement.motif == 'Mensualité'
             else Payment.Motif.ENROLLMENT if paiement.motif == "Frais d'inscription"
@@ -336,6 +345,20 @@ class Command(BaseCommand):
         )
         period_year = paiement.annee if motif == Payment.Motif.MONTHLY else None
         period_month = paiement.mois if motif == Payment.Motif.MONTHLY else None
+        deja = list(Payment.objects.filter(
+            enrollment=dossier, amount=paiement.montant,
+            paid_at__date=paiement.jour,
+        ))
+        if deja:
+            # Un encaissement déjà saisi au guichet n'est jamais doublé : on
+            # l'adopte au lieu de le supprimer ou d'en écrire un second.
+            for paye in deja:
+                note, ajoute = Command._ajouter_marque(paye.note)
+                if ajoute:
+                    paye.note = note
+                    paye.save(update_fields=['note'])
+            ecrits['sutes'] += 1
+            return
         paye = Payment.objects.create(
             enrollment=dossier, amount=paiement.montant, method=Payment.Method.CASH,
             status=Payment.Status.COMPLETED, paid_at=instants, recorded_by=agent,
