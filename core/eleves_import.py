@@ -219,10 +219,23 @@ def souche_fiches(base_lignes: list) -> dict[str, dict]:
     return par_cle
 
 
+def _anciennete(compte: dict) -> tuple:
+    """Clé de tri stable : le compte d'origine passe avant ses doublons."""
+    date = compte.get('date_joined')
+    if hasattr(date, 'isoformat'):
+        date = date.isoformat()
+    return (str(date or ''), str(compte.get('id') or ''))
+
+
 def index_des_comptes(existants: list) -> dict:
-    """Trois index de rapprochement, garnis seulement quand la clé est portante."""
+    """Trois index de rapprochement, garnis seulement quand la clé est portante.
+
+    Les comptes sont parcourus du plus ancien au plus récent : quand un même
+    téléphone ou un même nom a servi à plusieurs passages, c'est le compte
+    d'origine qui est retenu, jamais le doublon le plus récent.
+    """
     index = {'email': {}, 'telephone': {}, 'nom': {}}
-    for compte in existants:
+    for compte in sorted(existants, key=_anciennete):
         email = outils.normaliser_texte(compte.get('email')).lower()
         if adresse_valide(email):
             index['email'].setdefault(email, compte)
@@ -258,13 +271,39 @@ def comptes_a_poser(fiches: dict, eleves: dict, index: dict, ecarts: list) -> li
     par_cle: dict[str, Compte] = {}
     pris: set = set()
 
+    # Un numéro porté par deux fiches ne prouve rien à lui seul : famille ou
+    # orthographes d'une même personne, le classeur ne tranche pas. Il ne sert
+    # donc au rapprochement que si le nom du compte le confirme, sinon la
+    # mauvaise personne est rejointe et un doublon renaît à chaque passage.
+    par_numero: dict[str, set] = defaultdict(set)
+    for fiche in fiches.values():
+        for numero in {normaliser_telephone(t) for t in fiche['telephones'] if t}:
+            if numero:
+                par_numero[numero].add(fiche['cle'])
+    telephones_partages = {numero for numero, cles in par_numero.items()
+                           if len(cles) > 1}
+
+    def telephone_probant(numero: str, nom: str) -> str:
+        """Le numéro, sauf s'il est partagé et que le compte ne porte pas ce nom."""
+        if not numero or numero not in telephones_partages:
+            return numero
+        candidat = index['telephone'].get(numero)
+        if candidat is None:
+            return numero
+        nom_compte = outils.normaliser_texte(
+            f"{candidat.get('prenom') or ''} {candidat.get('nom') or ''}")
+        if not nom_compte or outils.niveau_ressemblance(nom, nom_compte):
+            return numero
+        return ''
+
     def loger(cle, nom, prenom, email, telephone, adresse, origine) -> Compte:
         compte = par_cle.get(cle)
         if compte is None:
             compte = par_cle[cle] = Compte(cle=cle, nom=nom, prenom=prenom, email=email,
                                            telephone=telephone, adresse=adresse)
             compte.identifiant, compte.correspondance = _rapprocher(
-                cle, email, telephone, index, pris)
+                cle, email, telephone_probant(telephone, f'{nom or ""} {prenom or ""}'),
+                index, pris)
         if origine not in compte.origines:
             compte.origines.append(origine)
         return compte
@@ -318,7 +357,8 @@ def preparer(analyse, tarifs: dict, existants: list, appariement: dict, classeur
     """Transforme l'analyse des classeurs en lignes prête à écrire, avec ses listes de contrôle.
 
     ``tarifs`` : titre du catalogue -> {'frais': net dû, 'duree': mois, 'mensuel': mensualité}.
-    ``existants`` : comptes déjà ouverts, sous forme de dicts id / email / telephone / nom / prenom.
+    ``existants`` : comptes déjà ouverts, sous forme de dicts id / email / telephone / nom /
+    prenom / date_joined.
     """
     aujourd_hui = aujourd_hui or dt.date.today()
     plan = Plan()

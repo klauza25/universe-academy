@@ -466,6 +466,34 @@ class EcritureEnBaseTests(TestCase):
                           Enrollment.objects.count(), Payment.objects.count(),
                           CashTransaction.objects.count()), avant)
 
+    def test_deux_fiches_qui_partagent_un_telephone_ne_creent_pas_de_doublon(self):
+        """Un numéro partagé ne doit pas faire renaître un compte à chaque passage."""
+        fiches = [
+            fiche(complet='MIAYOUKOU Badirila Franstell Neslie',
+                  nom='MIAYOUKOU Badirila', prenom='Franstell Neslie',
+                  telephone='066328658', email='', formation='Anglais'),
+            fiche(complet='MIALOUKOU BADIRILA Leslie',
+                  nom='MIALOUKOU BADIRILA', prenom='Leslie',
+                  telephone='066328658', email='', formation='Anglais', ligne=5),
+        ]
+        lignes = [
+            Ligne(nom='MIAYOUKOU Badirila Franstell Neslie',
+                  date_inscription=dt.date(2026, 10, 12)),
+            Ligne(nom='MIALOUKOU BADIRILA Leslie', ligne=4,
+                  date_inscription=dt.date(2026, 10, 12)),
+        ]
+
+        self.importer(lignes, fiches, '--ecrire')
+        self.assertEqual(User.objects.filter(phone='066328658').count(), 2)
+        self.assertEqual(Enrollment.objects.count(), 2)
+
+        self.importer(lignes, fiches, '--ecrire')
+
+        self.assertEqual(User.objects.filter(phone='066328658').count(), 2)
+        self.assertEqual(Enrollment.objects.count(), 2)
+        self.assertEqual(
+            User.objects.filter(last_name__icontains='MIALOUKOU').count(), 1)
+
     def test_une_ligne_deja_posee_par_l_import_ne_se_rejoue_pas(self):
         """La marque de l'import retrouvée en base : l'écriture engagée reste telle quelle."""
         self.importer([Ligne(date_inscription=dt.date(2026, 10, 12),

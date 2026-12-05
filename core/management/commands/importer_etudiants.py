@@ -140,10 +140,18 @@ class Command(BaseCommand):
 
     @staticmethod
     def _comptes_existants() -> list:
+        """Les comptes ouverts, du plus ancien au plus récent.
+
+        L'ordre compte : quand deux fiches partagent un téléphone, l'index
+        garde le premier compte, et ce doit être le compte d'origine, pas la
+        dernière inscription créée par un passage précédent.
+        """
         return [
             {'id': str(user['id']), 'email': user['email'], 'telephone': user['phone'],
-             'nom': user['last_name'], 'prenom': user['first_name']}
-            for user in User.objects.values('id', 'email', 'phone', 'last_name', 'first_name')
+             'nom': user['last_name'], 'prenom': user['first_name'],
+             'date_joined': user['date_joined']}
+            for user in User.objects.order_by('date_joined', 'pk').values(
+                'id', 'email', 'phone', 'last_name', 'first_name', 'date_joined')
         ]
 
     @staticmethod
