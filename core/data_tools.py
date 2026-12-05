@@ -429,7 +429,10 @@ def extraire_ligne(bloc: Bloc, ligne: list, numero_ligne: int) -> LigneInscripti
 
     return LigneInscription(
         onglet=bloc.onglet, bloc=bloc.libelle, ligne=numero_ligne, nom=nom,
-        cle=cle_personne(f'{nom} {option}' if option else nom),
+        # L'identité est celle de la personne : la formation (colonne OPTION) est
+        # portée par le groupe, pas par la clé du compte, sinon le registre des
+        # anciens ne retrouve jamais le compte déjà ouvert.
+        cle=cle_personne(nom),
         date_inscription=date, date_statut=statut_date,
         frais_inscription=frais, frais_statut=statut_frais,
         mensuel_prevu=mensuel, mois=mois, commentaire=commentaire,

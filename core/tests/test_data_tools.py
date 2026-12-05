@@ -127,6 +127,9 @@ class DecoupageTest(SimpleTestCase):
         self.assertEqual(inscription.option, 'ANGLAIS')
         self.assertEqual(inscription.duree, '2 mois')
         self.assertEqual([m[2] for m in inscription.mois], [None])
+        # La formation ne fait pas partie de l'identité : le même élève retrouve
+        # son compte, qu'il vienne du registre ou de l'onglet de sa formation.
+        self.assertEqual(inscription.cle, outils.cle_personne('NANGUERBAYE Irene'))
 
     def test_un_nom_eclate_se_reconstitue(self):
         onglet = [
