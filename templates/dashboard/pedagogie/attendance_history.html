@@ -12,6 +12,11 @@
         <h1 class="ua-page-title">{% translate "Historique des présences" %}</h1>
         <p class="ua-page-sub">{% translate "Par étudiant, formation, séance et période." %}</p>
     </div>
+    {% if can_take_attendance %}
+    <a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary">
+        {% icon "clipboard" %} {% translate "Pointer les présences" %}
+    </a>
+    {% endif %}
 </div>
 
 {% translate "Enregistrements" as lbl_enregistrements %}

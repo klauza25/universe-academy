@@ -5940,3 +5940,15 @@ msgstr "Later"
 msgid ""
 "Ouvrez le menu du navigateur, puis choisissez « Installer l’application »."
 msgstr "Open the browser menu, then choose “Install app”."
+
+msgid "Pointer les présences"
+msgstr "Take attendance"
+
+msgid "Choisissez un groupe : la feuille du jour s'ouvre directement."
+msgstr "Choose a class group: today's sheet opens directly."
+
+msgid "Pointer"
+msgstr "Take attendance"
+
+msgid "Pointage"
+msgstr "Attendance"

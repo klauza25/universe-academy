@@ -384,6 +384,71 @@ class AttendanceTests(PedagogyTestBase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Attendance.objects.exists())
 
+    def make_extra_group(self, name, trainer=None):
+        session = CourseSession.objects.create(
+            course=self.course,
+            name=name,
+            starts_at=self.today,
+            ends_at=self.today + timedelta(days=30),
+            schedule='Lun-Ven 18h-20h',
+            status=CourseSession.Status.ACTIVE,
+        )
+        if trainer is not None:
+            session.formateurs.add(trainer)
+        return session
+
+    def test_quick_attendance_opens_the_only_group(self):
+        response = self.trainer_client.get(
+            reverse('core:dashboard:attendance-take'))
+        self.assertRedirects(
+            response,
+            f'{self.attendance_url()}?date={self.local_date()}',
+            fetch_redirect_response=False,
+        )
+
+    def test_quick_attendance_lists_all_groups_of_the_trainer(self):
+        second = self.make_extra_group('Groupe du soir', self.formateur)
+        response = self.trainer_client.get(
+            reverse('core:dashboard:attendance-take'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.session.display_name)
+        self.assertContains(response, second.display_name)
+
+    def test_quick_attendance_lists_only_the_trainers_groups(self):
+        second = self.make_extra_group('Groupe du soir', self.formateur)
+        other = self.make_user(RoleKey.FORMATEUR, 'formateur4@test.local')
+        foreign = self.make_extra_group('Groupe étranger', other)
+        response = self.trainer_client.get(
+            reverse('core:dashboard:attendance-take'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, second.display_name)
+        self.assertNotContains(response, foreign.display_name)
+
+    def test_quick_attendance_is_reserved_to_business_roles(self):
+        for user in (self.super_admin, self.admin, self.secretaire):
+            with self.subTest(role=user.primary_role):
+                response = self.client_for(user).get(
+                    reverse('core:dashboard:attendance-take'))
+                self.assertEqual(response.status_code, 403)
+
+    def test_quick_attendance_button_is_visible_for_trainers(self):
+        response = self.trainer_client.get(
+            reverse('core:dashboard:formateur-dashboard'))
+        self.assertContains(
+            response, reverse('core:dashboard:attendance-take'))
+
+    def test_quick_attendance_button_is_hidden_for_elevated_roles(self):
+        response = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:super-admin-dashboard'))
+        self.assertNotContains(
+            response, reverse('core:dashboard:attendance-take'))
+
+    def test_quick_attendance_button_is_visible_for_direction(self):
+        response = self.client_for(self.direction).get(
+            reverse('core:dashboard:direction-dashboard'))
+        self.assertContains(
+            response, reverse('core:dashboard:attendance-take'))
+
     def test_attendance_history_filters_without_session_record(self):
         Attendance.objects.create(
             enrollment=self.enrollment, date=self.today,
@@ -397,6 +462,8 @@ class AttendanceTests(PedagogyTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['totals']['total'], 1)
         self.assertEqual(response.context['totals']['absents'], 1)
+        self.assertContains(
+            response, reverse('core:dashboard:attendance-take'))
 
     def test_student_attendance_lists_only_his_records(self):
         Attendance.objects.create(

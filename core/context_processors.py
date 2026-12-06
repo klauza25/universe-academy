@@ -23,7 +23,7 @@ def _initials(user):
 def user_profile_context(request):
     ctx = {}
     if request.user.is_authenticated:
-        from .models import Message, RoleKey
+        from .models import CourseSession, Message, RoleKey
 
         primary = request.user.primary_role
         try:
@@ -60,6 +60,18 @@ def user_profile_context(request):
             request.user.is_elevated
             or request.user.has_perm_key('finance.write')
         )
+        # Le pointage reste une écriture métier : les rôles transversaux le
+        # consultent mais ne le saisissent pas. Un formateur sans groupe n'a
+        # rien à pointer, donc on ne lui affiche pas le raccourci.
+        can_take_attendance = False
+        if not request.user.is_elevated:
+            if request.user.has_any_role('RESP_PEDA', 'DIRECTION'):
+                can_take_attendance = True
+            elif request.user.has_role('FORMATEUR'):
+                can_take_attendance = CourseSession.objects.filter(
+                    formateurs=request.user
+                ).exists()
+        ctx['can_take_attendance'] = can_take_attendance
         try:
             ctx['unread_notifications'] = (
                 request.user.notifications.filter(is_read=False).count()

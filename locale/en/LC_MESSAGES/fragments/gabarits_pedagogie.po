@@ -715,3 +715,10 @@ msgstr "Quick entry"
 
 msgid "Aucune session ne vous est attribuée pour le moment."
 msgstr "No session is assigned to you at the moment."
+
+# templates/dashboard/pedagogie/attendance_take.html
+msgid "Choisissez un groupe : la feuille du jour s'ouvre directement."
+msgstr "Choose a class group: today's sheet opens directly."
+
+msgid "Pointer"
+msgstr "Take attendance"

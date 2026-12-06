@@ -8,6 +8,11 @@
 {% block hero_title %}{% translate "Vos groupes de formation" %}{% endblock %}
 {% block hero_text %}{% blocktrans with s=sessions|length n=student_count %}{{ s }} groupe(s) à animer et {{ n }} étudiant(s) inscrit(s).{% endblocktrans %}{% endblock %}
 {% block hero_actions %}
+{% if can_take_attendance %}
+<a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary">
+    {% icon "clipboard" %} {% translate "Pointer les présences" %}
+</a>
+{% endif %}
 <a href="{% url 'core:dashboard:resources' %}" class="ua-btn ua-btn-light">
     {% icon "book-open" %} {% translate "Mes ressources" %}
 </a>

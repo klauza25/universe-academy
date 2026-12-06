@@ -1,0 +1,58 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Pointer les présences" %} — {{ plateforme.nom }}{% endblock %}
+
+{% block sidebar_nav %}{% include "dashboard/pedagogie/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Pointer les présences" %}</h1>
+        <p class="ua-page-sub">{% translate "Choisissez un groupe : la feuille du jour s'ouvre directement." %}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'core:dashboard:attendance-history' %}" class="ua-btn ua-btn-ghost">
+            {% icon "clipboard" %} {% translate "Historique" %}
+        </a>
+        <a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost">
+            {% icon "users" %} {% translate "Groupes" %}
+        </a>
+    </div>
+</div>
+
+{% translate "Date de la séance" as lbl_date %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    {% for session in sessions %}
+    <article class="ua-card ua-card-pad">
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <h2 class="ua-section-title truncate">{{ session.display_name }}</h2>
+                <p class="text-xs ua-muted mt-1">
+                    {{ session.course.domain }}{% if session.schedule %} · {{ session.schedule }}{% endif %}
+                </p>
+            </div>
+            {% if session.status == 'ACTIVE' %}<span class="ua-badge ua-badge-green">{{ session.get_status_display }}</span>
+            {% elif session.status == 'CANCELLED' %}<span class="ua-badge ua-badge-rose">{{ session.get_status_display }}</span>
+            {% elif session.status == 'COMPLETED' %}<span class="ua-badge ua-badge-amber">{{ session.get_status_display }}</span>
+            {% else %}<span class="ua-badge ua-badge-indigo">{{ session.get_status_display }}</span>{% endif %}
+        </div>
+
+        <form method="get" action="{% url 'core:dashboard:group-attendance' session.id %}" class="flex flex-wrap items-end gap-3 mt-4">
+            <div>
+                <label for="date-{{ session.id }}" class="text-xs ua-muted block mb-1">{{ lbl_date }}</label>
+                <input type="date" id="date-{{ session.id }}" name="date" value="{{ today|date:'Y-m-d' }}" class="px-3 py-2 rounded-xl border" style="border-color:#e6e7f5;">
+            </div>
+            <button type="submit" class="ua-btn ua-btn-primary">
+                {% icon "check-circle" %} {% translate "Pointer" %}
+            </button>
+        </form>
+    </article>
+    {% empty %}
+    <div class="ua-card ua-empty lg:col-span-2">
+        {% translate "Aucun groupe ne vous est attribué pour le moment." %}
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

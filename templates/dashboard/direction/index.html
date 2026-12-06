@@ -34,6 +34,11 @@
 {% block hero_text %}
 {% blocktrans with dv=plateforme.devise t=active_students s=active_sessions r=total_revenue|floatformat:0 %}{{ t }} étudiant(s) actif(s), {{ s }} session(s) en cours et {{ r }} {{ dv }} de recettes encaissées.{% endblocktrans %}
 {% endblock %}
+{% block hero_actions %}
+{% if can_take_attendance %}
+<a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary">{% icon "clipboard" %} {% translate "Pointer les présences" %}</a>
+{% endif %}
+{% endblock %}
 {% block hero_aside %}
 <div class="ua-hero-card">
     <p class="ua-hero-card-value">{{ total_revenue|floatformat:0 }}</p>

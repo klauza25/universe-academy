@@ -66,3 +66,10 @@ msgstr "Turn notification sounds on or off"
 
 msgid "Fermer cette notification"
 msgstr "Dismiss this notification"
+
+# templates/dashboard/base_dashboard.html
+msgid "Pointer les présences"
+msgstr "Take attendance"
+
+msgid "Pointage"
+msgstr "Attendance"

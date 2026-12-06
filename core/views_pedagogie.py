@@ -504,6 +504,32 @@ def group_attendance(request, session_id):
     })
 
 
+@business_write_required('FORMATEUR', 'RESP_PEDA', 'DIRECTION')
+def attendance_take(request):
+    """Raccourci de pointage : ouvre directement la feuille du groupe.
+
+    L'historique ne permet pas de saisir les présences ; ce point d'entrée
+    évite d'y chercher un bouton qui n'y est pas. Un formateur qui n'anime
+    qu'un seul groupe arrive immédiatement sur sa feuille du jour.
+    """
+    sessions = list(
+        _my_sessions(request.user)
+        .select_related('course')
+        .prefetch_related('formateurs')
+        .distinct()
+        .order_by('course__title', 'name')
+    )
+    if len(sessions) == 1:
+        return redirect(
+            f'{reverse("core:dashboard:group-attendance", args=[sessions[0].id])}'
+            f'?date={timezone.localdate().isoformat()}'
+        )
+    return render(request, 'dashboard/pedagogie/attendance_take.html', {
+        'sessions': sessions,
+        'today': timezone.localdate(),
+    })
+
+
 @role_required(*PEDAGOGY_ROLES)
 def attendance_history(request):
     attendances = Attendance.objects.select_related(

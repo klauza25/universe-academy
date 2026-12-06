@@ -157,6 +157,7 @@ dashboard_urlpatterns = [
     path('pedagogie/groupes/<uuid:session_id>/', views_pedagogie.course_session_detail, name='course-session-detail'),
     path('pedagogie/groupes/<uuid:session_id>/modifier/', views_pedagogie.course_session_edit, name='course-session-edit'),
     path('pedagogie/groupes/<uuid:session_id>/presences/', views_pedagogie.group_attendance, name='group-attendance'),
+    path('pedagogie/presences/pointer/', views_pedagogie.attendance_take, name='attendance-take'),
     path('pedagogie/presences/', views_pedagogie.attendance_history, name='attendance-history'),
     path('pedagogie/ressources/', views_pedagogie.resource_list, name='resources'),
     path('pedagogie/ressources/nouvelle/', views_pedagogie.resource_create, name='resource-create'),

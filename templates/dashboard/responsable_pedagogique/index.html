@@ -10,6 +10,9 @@
 {% blocktrans with c=courses|length s=sessions_count %}{{ c }} formation(s) au catalogue et {{ s }} groupe(s) de formation.{% endblocktrans %}
 {% endblock %}
 {% block hero_actions %}
+{% if can_take_attendance %}
+<a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary">{% icon "clipboard" %} {% translate "Pointer les présences" %}</a>
+{% endif %}
 <a href="{% url 'core:dashboard:programs' %}" class="ua-btn ua-btn-light">{% icon "book-open" %} {% translate "Programmes" %}</a>
 <a href="{% url 'core:dashboard:course-sessions' %}" class="ua-btn ua-btn-ghost">{% icon "users" %} {% translate "Groupes" %}</a>
 {% endblock %}

@@ -34,7 +34,7 @@
     {% icon "users" %}<span>{% translate "Groupes" %}</span>
 </a>
 <a href="{% url 'core:dashboard:attendance-history' %}"
-   class="ua-nav-link {% if request.resolver_match.url_name == 'attendance-history' %}is-active{% endif %}">
+   class="ua-nav-link {% if request.resolver_match.url_name == 'attendance-history' or request.resolver_match.url_name == 'attendance-take' %}is-active{% endif %}">
     {% icon "clipboard" %}<span>{% translate "Présences" %}</span>
 </a>
 <a href="{% url 'core:dashboard:resources' %}"
