@@ -69,12 +69,6 @@
             {% endif %}
 
             <div class="ua-topbar-right">
-                {% if can_take_attendance %}
-                <a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary ua-btn-sm"
-                   title="{% translate 'Pointer les présences' %}">
-                    {% icon "clipboard" %} {% translate "Pointage" %}
-                </a>
-                {% endif %}
                 <span class="ua-chip">{% icon "calendar" %} {% now "D d M Y" %}</span>
 
                 <form method="post" action="{% url 'set_language' %}" class="ua-switch"
