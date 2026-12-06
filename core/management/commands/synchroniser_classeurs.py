@@ -208,7 +208,7 @@ class Command(BaseCommand):
                 self.stdout.write(self.style.MIGRATE_HEADING(
                     f'\nJournal de caisse ({chemin.name})'))
                 call_command(
-                    'importer_feuille', classeur=str(self._relatif(chemin)),
+                    'importer_feuille', classeur=str(chemin),
                     ecrire=True, details=details,
                     **caisse_option, **sortie,
                 )
@@ -217,12 +217,3 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(
                 '\nCertains classeurs n’ont pas été reconnus : aucun importeur '
                 'ne leur a été appliqué. Vérifiez le rapport d’analyse.'))
-
-    @staticmethod
-    def _relatif(chemin: Path) -> Path:
-        """Le chemin tel que ``importer_feuille`` l'attend : depuis docs/donnees."""
-        racine = Path(settings.BASE_DIR) / 'docs' / 'donnees'
-        try:
-            return chemin.relative_to(racine)
-        except ValueError:
-            return chemin

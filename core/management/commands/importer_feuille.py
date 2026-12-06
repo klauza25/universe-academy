@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -38,9 +39,7 @@ class Command(BaseCommand):
                             help='Ecrire en base (sans cette option, simple preview)')
 
     def handle(self, *args, **options):
-        chemin = Path('docs/donnees') / options['classeur']
-        if not chemin.exists():
-            raise CommandError(f'classeur introuvable : {chemin}')
+        chemin = self._chemin(options['classeur'])
         lignes = feuille_import.lire(chemin)
         plan = feuille_import.reconcilier(lignes)
         feuille_import.decrire(plan, self.stdout, self.style)
@@ -51,6 +50,23 @@ class Command(BaseCommand):
                 'backups/, puis relancez avec --ecrire.'))
             return
         self._ecrire(plan, options)
+
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _chemin(classeur: str) -> Path:
+        """Le classeur, résolu depuis la racine du projet et non du cwd.
+
+        La synchronisation peut passer un chemin absolu ; un chemin relatif
+        reste cherché dans ``docs/donnees``. Cela évite l'échec « classeur
+        introuvable » quand le processus web n'a pas le projet pour répertoire
+        de travail, comme sur PythonAnywhere.
+        """
+        chemin = Path(classeur)
+        if not chemin.is_absolute():
+            chemin = Path(settings.BASE_DIR) / 'docs' / 'donnees' / chemin
+        if not chemin.exists():
+            raise CommandError(f'classeur introuvable : {chemin}')
+        return chemin
 
     # ------------------------------------------------------------------
     def _ecrire(self, plan, options) -> None:

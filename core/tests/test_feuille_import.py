@@ -6,6 +6,7 @@ dossier, un mois déjà soldé ne se rejoue pas, un payeur sans compte devient u
 simple opération de caisse, et une sortie de caisse porte la bonne catégorie.
 """
 import datetime as dt
+import os
 import tempfile
 from io import StringIO
 from pathlib import Path
@@ -13,10 +14,12 @@ from pathlib import Path
 import openpyxl
 
 from django.core.management import call_command
+from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
 from core import feuille_import
 from core.feuille_import import Ligne, MARQUE_FEUILLE, lignes_deja_ecrites, lire, reconcilier
+from core.management.commands.importer_feuille import Command as ImporterFeuille
 from core.models import CashAccount, CashTransaction, Payment, TransactionCategory
 from core.tests.base import BusinessTestBase
 
@@ -28,6 +31,37 @@ def ligne(**champs) -> Ligne:
                 nom='', formation='')
     base.update(champs)
     return Ligne(**base)
+
+
+class CheminDuClasseurTests(SimpleTestCase):
+    """Le journal ne dépend pas du répertoire de travail du processus.
+
+    Sur PythonAnywhere, le processus web peut être lancé depuis le dossier
+    personnel et non depuis la racine du projet : un chemin relatif construit
+    depuis ``docs/donnees`` échouait alors que le fichier venait d'être
+    téléchargé.
+    """
+
+    def test_un_chemin_relatif_part_de_la_racine_du_projet(self):
+        with tempfile.TemporaryDirectory() as base, \
+                tempfile.TemporaryDirectory() as ailleurs:
+            fichier = Path(base) / 'docs' / 'donnees' / 'import_test' / 'journal.xlsx'
+            fichier.parent.mkdir(parents=True)
+            fichier.write_bytes(b'x')
+            ancien = os.getcwd()
+            os.chdir(ailleurs)
+            try:
+                with override_settings(BASE_DIR=base):
+                    chemin = ImporterFeuille._chemin('import_test/journal.xlsx')
+            finally:
+                os.chdir(ancien)
+            self.assertEqual(chemin, fichier)
+
+    def test_un_chemin_absolu_est_utilise_tel_quel(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            fichier = Path(dossier) / 'journal.xlsx'
+            fichier.write_bytes(b'x')
+            self.assertEqual(ImporterFeuille._chemin(str(fichier)), fichier)
 
 
 class LectureDuJournalTests(BusinessTestBase):

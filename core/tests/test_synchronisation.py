@@ -333,6 +333,30 @@ class MigrerTest(TestCase):
         self.assertEqual(migrations_en_attente(), [])
 
 
+class CheminJournalTest(SimpleTestCase):
+    def test_la_synchronisation_passe_un_chemin_absolu_au_journal(self):
+        from unittest.mock import patch
+
+        from core.management.commands.synchroniser_classeurs import Command
+
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = Path(dossier) / 'import_test' / 'journal.xlsx'
+            chemin.parent.mkdir(parents=True)
+            chemin.write_bytes(b'x')
+            commande = Command()
+            with patch(
+                    'core.management.commands.synchroniser_classeurs.call_command'
+            ) as appel:
+                commande._importer(Path(dossier), {chemin: 'journal'}, {
+                    'importer': 'journal', 'caisse': None,
+                    'details': 14, 'efface': False,
+                })
+
+            self.assertEqual(appel.call_args.kwargs['classeur'], str(chemin))
+            self.assertTrue(
+                Path(appel.call_args.kwargs['classeur']).is_absolute())
+
+
 class PythonAnywhereSyncTest(SimpleTestCase):
     def test_synchronise_immediatement_et_persiste_apres_succes(self):
         from datetime import datetime, timezone
