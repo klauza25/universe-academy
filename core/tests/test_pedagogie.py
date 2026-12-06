@@ -566,8 +566,12 @@ class TextbookTests(PedagogyTestBase):
 
     def test_trainer_edits_a_textbook_entry(self):
         record = self.make_record()
+        edit_url = reverse('core:dashboard:textbook-edit', args=[record.id])
+        form_response = self.trainer_client.get(edit_url)
+        self.assertEqual(form_response.status_code, 200)
+        self.assertContains(form_response, 'Modifier la séance')
         response = self.trainer_client.post(
-            reverse('core:dashboard:textbook-edit', args=[record.id]),
+            edit_url,
             {
                 'date': self.local_date(),
                 'planned_start': '08:00',
