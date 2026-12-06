@@ -10,6 +10,9 @@
 <a href="{% url 'core:dashboard:access-requests' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'access-requests' or request.resolver_match.url_name == 'access-request-review' %}is-active{% endif %}">
     {% icon "user-check" %}<span>{% translate "Demandes d'accès étudiant" %}</span>
 </a>
+<a href="{% url 'core:dashboard:textbook' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'textbook' or request.resolver_match.url_name == 'textbook-session' or request.resolver_match.url_name == 'textbook-create' or request.resolver_match.url_name == 'textbook-edit' or request.resolver_match.url_name == 'textbook-print' %}is-active{% endif %}">
+    {% icon "file-text" %}<span>{% translate "Cahier de texte" %}</span>
+</a>
 {% endif %}
 {% if not is_elevated %}
 <a href="{% url 'core:dashboard:student-create' %}" class="ua-nav-link {% if request.resolver_match.url_name == 'student-create' %}is-active{% endif %}">

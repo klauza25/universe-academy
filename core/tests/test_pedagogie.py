@@ -1,5 +1,5 @@
 """Tests de la pédagogie : programmes, groupes, présences et ressources."""
-from datetime import timedelta
+from datetime import time as dt_time, timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -9,7 +9,7 @@ from core.admin import FormuleGroupeAdmin
 from core.forms import EnrollmentForm, NewEnrollmentForm, enrollable_sessions
 from core.models import (
     Attendance, Conversation, Course, CourseSession, Enrollment, Lesson, Module,
-    Resource, MOIS, Payment, ResourceFeedback, RoleKey,
+    Resource, MOIS, Payment, ResourceFeedback, RoleKey, SessionRecord,
 )
 
 from .base import BusinessTestBase
@@ -499,6 +499,198 @@ class AttendanceTests(PedagogyTestBase):
             [self.enrollment.pk],
         )
         self.assertEqual(response.context['totals']['total'], 1)
+
+
+class TextbookTests(PedagogyTestBase):
+    """Cahier de texte : accès depuis la sidebar, saisie et impression."""
+
+    def make_record(self, *, session=None, session_date=None, start=None,
+                    **overrides):
+        defaults = {
+            'session': session or self.session,
+            'date': session_date or self.today,
+            'planned_start': start or dt_time(8, 0),
+            'planned_end': dt_time(10, 0),
+            'content_covered': 'Les balises HTML',
+            'attendee_count': 12,
+            'status': SessionRecord.Status.COMPLETED,
+            'recorded_by': self.formateur,
+        }
+        defaults.update(overrides)
+        return SessionRecord.objects.create(**defaults)
+
+    def test_textbook_link_is_visible_in_the_sidebar(self):
+        for user, dashboard in (
+            (self.formateur, 'formateur-dashboard'),
+            (self.peda, 'resp-peda-dashboard'),
+            (self.direction, 'direction-dashboard'),
+            (self.admin, 'admin-dashboard'),
+            (self.assistant, 'comptabilite-dashboard'),
+        ):
+            with self.subTest(role=user.primary_role):
+                response = self.client_for(user).get(
+                    reverse(f'core:dashboard:{dashboard}'))
+                self.assertContains(response, reverse('core:dashboard:textbook'))
+
+    def test_trainer_opens_the_textbook_of_his_group(self):
+        response = self.trainer_client.get(
+            reverse('core:dashboard:textbook-session', args=[self.session.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Cahier de texte')
+        self.assertContains(response, self.loaded_group_name)
+
+    def test_trainer_adds_a_textbook_entry(self):
+        response = self.trainer_client.post(
+            reverse('core:dashboard:textbook-create', args=[self.session.id]),
+            {
+                'date': self.local_date(),
+                'planned_start': '08:00',
+                'planned_end': '10:00',
+                'content_covered': 'Les balises HTML',
+                'attendee_count': 12,
+                'notes': 'Bonne séance.',
+                'status': SessionRecord.Status.COMPLETED,
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:textbook-session', args=[self.session.id]),
+            fetch_redirect_response=False,
+        )
+        record = SessionRecord.objects.get(session=self.session)
+        self.assertEqual(record.content_covered, 'Les balises HTML')
+        self.assertEqual(record.topic, 'Les balises HTML')
+        self.assertEqual(record.attendee_count, 12)
+        self.assertEqual(record.recorded_by, self.formateur)
+        self.assert_audited('SESSION_CREATE', record.pk)
+
+    def test_trainer_edits_a_textbook_entry(self):
+        record = self.make_record()
+        response = self.trainer_client.post(
+            reverse('core:dashboard:textbook-edit', args=[record.id]),
+            {
+                'date': self.local_date(),
+                'planned_start': '08:00',
+                'planned_end': '11:00',
+                'content_covered': 'Les formulaires HTML',
+                'attendee_count': 10,
+                'notes': 'Séance allongée.',
+                'status': SessionRecord.Status.COMPLETED,
+            },
+        )
+        self.assertRedirects(
+            response,
+            reverse('core:dashboard:textbook-session', args=[self.session.id]),
+            fetch_redirect_response=False,
+        )
+        record.refresh_from_db()
+        self.assertEqual(record.content_covered, 'Les formulaires HTML')
+        self.assertEqual(record.planned_end, dt_time(11, 0))
+        self.assertEqual(record.attendee_count, 10)
+        self.assert_audited('SESSION_UPDATE', record.pk)
+
+    def test_textbook_refuses_a_duplicate_line(self):
+        self.make_record()
+        response = self.trainer_client.post(
+            reverse('core:dashboard:textbook-create', args=[self.session.id]),
+            {
+                'date': self.local_date(),
+                'planned_start': '08:00',
+                'planned_end': '10:00',
+                'content_covered': 'Doublon',
+                'attendee_count': 12,
+                'status': SessionRecord.Status.COMPLETED,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            SessionRecord.objects.filter(session=self.session).count(), 1)
+
+    def test_other_trainer_cannot_open_or_fill_the_textbook(self):
+        other = self.make_user(RoleKey.FORMATEUR, 'formateur-textbook@test.local')
+        foreign_group = CourseSession.objects.create(
+            course=self.course,
+            name='Groupe étranger',
+            starts_at=self.today,
+            ends_at=self.today + timedelta(days=30),
+            status=CourseSession.Status.ACTIVE,
+        )
+        foreign_group.formateurs.add(other)
+        client = self.client_for(other)
+        session_url = reverse(
+            'core:dashboard:textbook-session', args=[foreign_group.id])
+        self.assertEqual(
+            self.trainer_client.get(session_url).status_code, 403)
+        response = self.trainer_client.post(
+            reverse('core:dashboard:textbook-create',
+                    args=[foreign_group.id]),
+            {
+                'date': self.local_date(),
+                'planned_start': '08:00',
+                'planned_end': '10:00',
+                'content_covered': 'Intrusion',
+                'status': SessionRecord.Status.COMPLETED,
+            },
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(SessionRecord.objects.exists())
+        self.assertEqual(client.get(session_url).status_code, 200)
+
+    def test_textbook_is_read_only_for_transversal_and_assistant_roles(self):
+        for user in (self.super_admin, self.admin, self.assistant):
+            with self.subTest(role=user.primary_role):
+                client = self.client_for(user)
+                self.assertEqual(
+                    client.get(reverse('core:dashboard:textbook')).status_code,
+                    200,
+                )
+                response = client.post(
+                    reverse('core:dashboard:textbook-create',
+                            args=[self.session.id]),
+                    {
+                        'date': self.local_date(),
+                        'planned_start': '08:00',
+                        'planned_end': '10:00',
+                        'content_covered': 'Écriture interdite',
+                        'status': SessionRecord.Status.COMPLETED,
+                    },
+                )
+                self.assertEqual(response.status_code, 403)
+        self.assertFalse(SessionRecord.objects.exists())
+
+    def test_textbook_index_only_lists_my_groups(self):
+        other_course = Course.objects.create(
+            title='Anglais',
+            domain='Langues',
+            duration_months=3,
+            fee_amount=80000,
+        )
+        other_group = CourseSession.objects.create(
+            course=other_course,
+            name='Anglais du soir',
+            starts_at=self.today,
+            ends_at=self.today + timedelta(days=30),
+            status=CourseSession.Status.ACTIVE,
+        )
+        other_group.formateurs.add(
+            self.make_user(RoleKey.FORMATEUR, 'formateur-anglais@test.local'))
+        response = self.trainer_client.get(reverse('core:dashboard:textbook'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.loaded_group_name)
+        self.assertNotContains(response, 'Anglais du soir')
+
+    def test_trainer_prints_the_textbook(self):
+        self.make_record()
+        response = self.trainer_client.get(
+            reverse('core:dashboard:textbook-print', args=[self.session.id]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Cahier de texte')
+        self.assertContains(response, '2 h 00')
+
+    @property
+    def loaded_group_name(self):
+        self.session.refresh_from_db()
+        return self.session.display_name
 
 
 class ResourceTests(PedagogyTestBase):

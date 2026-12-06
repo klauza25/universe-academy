@@ -1,0 +1,137 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load ui i18n %}
+
+{% block title %}{% translate "Cahier de texte" %} — {{ session.display_name }}{% endblock %}
+
+{% block sidebar_nav %}{% include "dashboard/pedagogie/_nav.html" %}{% endblock %}
+{% block hero %}{% endblock %}
+
+{% block dashboard_content %}
+<div class="ua-page-head">
+    <div>
+        <h1 class="ua-page-title">{% translate "Cahier de texte" %}</h1>
+        <p class="ua-page-sub">{{ session.display_name }} · {{ header.filiere }}</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'core:dashboard:textbook-print' session.id %}" class="ua-btn ua-btn-primary">
+            {% icon "file-text" %} {% translate "Imprimer" %}
+        </a>
+        <a href="{% url 'core:dashboard:textbook' %}" class="ua-btn ua-btn-ghost">{% translate "Retour" %}</a>
+    </div>
+</div>
+
+<section class="ua-card ua-card-pad mb-5">
+    <dl class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <div>
+            <dt class="ua-stat-label">{% translate "Formateur" %}</dt>
+            <dd class="font-semibold mt-1">{{ header.formateur }}</dd>
+        </div>
+        <div>
+            <dt class="ua-stat-label">{% translate "Filière" %}</dt>
+            <dd class="font-semibold mt-1">{{ header.filiere }}</dd>
+        </div>
+        <div>
+            <dt class="ua-stat-label">{% translate "Classe" %}</dt>
+            <dd class="font-semibold mt-1">{{ header.classe }}</dd>
+        </div>
+    </dl>
+</section>
+
+{% translate "Séances" as lbl_seances %}
+{% translate "Heures assurées" as lbl_heures_assurees %}
+{% translate "Apprenants" as lbl_apprenants %}
+{% translate "Notions saisies" as lbl_notions_saisies %}
+{% translate "lignes du cahier" as hint_lignes_cahier %}
+{% translate "cumul" as hint_cumul %}
+{% translate "cumul des présences" as hint_cumul_presences %}
+{% translate "séances renseignées" as hint_seances_renseignees %}
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+    {% include "dashboard/_stat.html" with label=lbl_seances value=totals.seances icon="calendar" tone="indigo" hint=hint_lignes_cahier %}
+    {% include "dashboard/_stat.html" with label=lbl_heures_assurees value=totals.duration_minutes|duree icon="clock" tone="green" hint=hint_cumul %}
+    {% include "dashboard/_stat.html" with label=lbl_apprenants value=totals.apprenants icon="users" tone="sky" hint=hint_cumul_presences %}
+    {% include "dashboard/_stat.html" with label=lbl_notions_saisies value=totals.notions icon="book-open" tone="amber" hint=hint_seances_renseignees %}
+</div>
+
+{% if can_edit %}
+<details class="ua-card ua-card-pad mb-5" {% if form.errors %}open{% endif %}>
+    <summary class="ua-section-title" style="cursor:pointer;">{% translate "Ajouter la séance du jour" %}</summary>
+    <form method="post" action="{% url 'core:dashboard:textbook-create' session.id %}" class="ua-form mt-4">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>{{ form.date.label_tag }}{{ form.date }}{{ form.date.errors }}</div>
+            <div>{{ form.planned_start.label_tag }}{{ form.planned_start }}{{ form.planned_start.errors }}</div>
+            <div>{{ form.planned_end.label_tag }}{{ form.planned_end }}{{ form.planned_end.errors }}</div>
+        </div>
+        <div class="mt-4">{{ form.content_covered.label_tag }}{{ form.content_covered }}{{ form.content_covered.errors }}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+            <div>{{ form.attendee_count.label_tag }}{{ form.attendee_count }}{{ form.attendee_count.errors }}</div>
+            <div>{{ form.status.label_tag }}{{ form.status }}{{ form.status.errors }}</div>
+        </div>
+        <div class="mt-4">{{ form.notes.label_tag }}{{ form.notes }}{{ form.notes.errors }}</div>
+        <div class="flex flex-wrap gap-3 mt-5">
+            <button type="submit" class="ua-btn ua-btn-primary">
+                {% icon "check-circle" %} {% translate "Enregistrer la séance" %}
+            </button>
+        </div>
+    </form>
+</details>
+{% else %}
+<section class="ua-card ua-card-pad mb-5">
+    <p class="text-sm ua-muted">{% translate "Consultation seule : seuls le formateur affecté, le responsable pédagogique et la direction peuvent remplir le cahier de texte." %}</p>
+</section>
+{% endif %}
+
+<section class="ua-card overflow-hidden">
+    <div class="ua-table-wrap">
+        <table class="ua-table">
+            <thead>
+                <tr>
+                    <th>{% translate "Dates" %}</th>
+                    <th>{% translate "Heures" %}</th>
+                    <th>{% translate "Notions enseignées" %}</th>
+                    <th class="text-center">{% translate "Nombre d'apprenants" %}</th>
+                    <th>{% translate "Observations" %}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                <tr>
+                    <td class="whitespace-nowrap">
+                        {{ record.date|date:"d/m/Y" }}
+                        {% if record.status != 'COMPLETED' %}
+                        <span class="ua-badge ua-badge-amber block mt-1">{{ record.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="whitespace-nowrap">
+                        {% if record.display_start %}{{ record.display_start|time:"H:i" }}{% else %}—{% endif %}{% if record.display_end %} – {{ record.display_end|time:"H:i" }}{% endif %}
+                    </td>
+                    <td>
+                        <span class="ua-cell-title">{{ record.content_covered|default:record.topic|default:"—"|linebreaksbr }}</span>
+                        {% if record.module %}<span class="ua-cell-sub">{{ record.module.title }}</span>{% endif %}
+                    </td>
+                    <td class="text-center font-semibold">{{ record.displayed_attendee_count }}</td>
+                    <td>{{ record.notes|default:"—"|linebreaksbr }}</td>
+                    <td>
+                        <div class="flex items-center justify-end gap-2">
+                            <a href="{% url 'core:dashboard:group-attendance' session.id %}?date={{ record.date|date:'Y-m-d' }}"
+                               class="ua-btn ua-btn-ghost ua-btn-sm">
+                                {% translate "Présences" %}
+                            </a>
+                            {% if can_edit %}
+                            <a href="{% url 'core:dashboard:textbook-edit' record.id %}" class="ua-btn ua-btn-light ua-btn-sm">
+                                {% translate "Modifier" %}
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="ua-empty">{% translate "Aucune séance enregistrée pour cette formation." %}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

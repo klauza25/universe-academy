@@ -37,6 +37,10 @@
    class="ua-nav-link {% if request.resolver_match.url_name == 'attendance-history' or request.resolver_match.url_name == 'attendance-take' %}is-active{% endif %}">
     {% icon "clipboard" %}<span>{% translate "Présences" %}</span>
 </a>
+<a href="{% url 'core:dashboard:textbook' %}"
+   class="ua-nav-link {% if request.resolver_match.url_name == 'textbook' or request.resolver_match.url_name == 'textbook-session' or request.resolver_match.url_name == 'textbook-create' or request.resolver_match.url_name == 'textbook-edit' or request.resolver_match.url_name == 'textbook-print' %}is-active{% endif %}">
+    {% icon "file-text" %}<span>{% translate "Cahier de texte" %}</span>
+</a>
 <a href="{% url 'core:dashboard:resources' %}"
    class="ua-nav-link {% if request.resolver_match.url_name == 'resources' or request.resolver_match.url_name == 'resource-create' or request.resolver_match.url_name == 'resource-edit' or request.resolver_match.url_name == 'resource-view' %}is-active{% endif %}">
     {% icon "book-open" %}<span>{% translate "Ressources" %}</span>

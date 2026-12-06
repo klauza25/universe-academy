@@ -19,6 +19,7 @@ from .models import (
     REQUESTABLE_ROLE_CHOICES, MOIS, ROLES_DISSOUS, PRIVILEGED_ROLES,
     Contact, Visit, VisitReason, Prospect, ProspectFollowUp,
     Module, Lesson, Resource, ResourceFeedback, StudentDocument,
+    SessionRecord,
     CashAccount, CashTransaction, CashClosure, TransactionCategory,
 )
 
@@ -1068,6 +1069,73 @@ class CourseSessionForm(forms.ModelForm):
                 'ends_at', _("La date de fin doit suivre la date de début.")
             )
         groupes.applique_la_regle(self)
+        return cleaned
+
+
+class TextbookEntryForm(forms.ModelForm):
+    """Ligne du cahier de texte : les colonnes de la fiche papier du formateur."""
+
+    class Meta:
+        model = SessionRecord
+        fields = [
+            'date', 'planned_start', 'planned_end', 'content_covered',
+            'attendee_count', 'notes', 'status',
+        ]
+        labels = {
+            'date': _("Date"),
+            'planned_start': _("Heure de début"),
+            'planned_end': _("Heure de fin"),
+            'content_covered': _("Notions enseignées"),
+            'attendee_count': _("Nombre d'apprenants"),
+            'notes': _("Observations"),
+            'status': _("Statut de la séance"),
+        }
+        widgets = {
+            'date': forms.DateInput(
+                attrs={'class': INPUT_CLASS, 'type': 'date'}, format='%Y-%m-%d'),
+            'planned_start': forms.TimeInput(
+                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
+            'planned_end': forms.TimeInput(
+                attrs={'class': INPUT_CLASS, 'type': 'time'}, format='%H:%M'),
+            'content_covered': forms.Textarea(
+                attrs={'class': INPUT_CLASS, 'rows': 3,
+                       'placeholder': _("Ex : les composants d'un ordinateur")},
+            ),
+            'attendee_count': forms.NumberInput(
+                attrs={'class': INPUT_CLASS, 'min': 0}),
+            'notes': forms.Textarea(
+                attrs={'class': INPUT_CLASS, 'rows': 2,
+                       'placeholder': _('Observations, matériel, incident…')},
+            ),
+            'status': forms.Select(attrs={'class': INPUT_CLASS}),
+        }
+
+    def __init__(self, *args, session=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.session = session or getattr(self.instance, 'session', None)
+        self.fields['date'].input_formats = ['%Y-%m-%d']
+        for name in ('planned_start', 'planned_end'):
+            self.fields[name].input_formats = ['%H:%M']
+        self.fields['content_covered'].required = True
+
+    def clean(self):
+        cleaned = super().clean()
+        start = cleaned.get('planned_start')
+        end = cleaned.get('planned_end')
+        if start and end and end <= start:
+            self.add_error(
+                'planned_end', _("L'heure de fin doit suivre le début."))
+        record_date = cleaned.get('date')
+        if self.session and record_date and start:
+            duplicates = SessionRecord.objects.filter(
+                session=self.session, date=record_date, planned_start=start,
+            )
+            if self.instance and self.instance.pk:
+                duplicates = duplicates.exclude(pk=self.instance.pk)
+            if duplicates.exists():
+                raise forms.ValidationError(_(
+                    "Une séance est déjà enregistrée à cette date et à cette heure pour ce groupe."
+                ))
         return cleaned
 
 

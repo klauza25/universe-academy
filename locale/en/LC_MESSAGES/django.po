@@ -5964,3 +5964,143 @@ msgstr "Uncheck all"
 
 msgid "présents"
 msgstr "present"
+
+msgid "L'heure de fin doit suivre le début."
+msgstr "The end time must be after the start time."
+
+msgid "Heure de début"
+msgstr "Start time"
+
+msgid "Heure de fin"
+msgstr "End time"
+
+msgid "Notions enseignées"
+msgstr "Topics taught"
+
+msgid "Nombre d'apprenants"
+msgstr "Number of learners"
+
+msgid "Statut de la séance"
+msgstr "Session status"
+
+msgid "Ex : les composants d'un ordinateur"
+msgstr "Ex: the components of a computer"
+
+msgid "Observations, matériel, incident…"
+msgstr "Notes, equipment, incident…"
+
+msgid ""
+"Une séance est déjà enregistrée à cette date et à cette heure pour ce "
+"groupe."
+msgstr ""
+"A session is already recorded at this date and time for this class group."
+
+msgid "Séances"
+msgstr "Sessions"
+
+msgid "Cahier de texte"
+msgstr "Class register"
+
+msgid "Enregistrer la séance"
+msgstr "Save the session"
+
+msgid "Modifier une ligne"
+msgstr "Edit an entry"
+
+msgid "Modifier la séance"
+msgstr "Edit the session"
+
+msgid ""
+"Une ligne par cours : date, heures, notions enseignées, nombre d'apprenants "
+"et observations."
+msgstr ""
+"One line per class: date, hours, concepts taught, number of learners and "
+"observations."
+
+msgid "Formation, filière…"
+msgstr "Program, field of study…"
+
+msgid "Horaire non défini"
+msgstr "Schedule not set"
+
+msgid "Filière / domaine"
+msgstr "Field of study / area"
+
+msgid "Formateur(s)"
+msgstr "Trainer(s)"
+
+msgid "Non affecté"
+msgstr "Unassigned"
+
+msgid "Imprimer"
+msgstr "Print"
+
+msgid "Aucune formation ne correspond à cette recherche."
+msgstr "No program matches this search."
+
+msgid "Total : %(n)s séance(s)"
+msgstr "Total: %(n)s session(s)"
+
+msgid "Édité le %(d)s"
+msgstr "Issued on %(d)s"
+
+msgid "Retour au cahier"
+msgstr "Back to the register"
+
+msgid "Filière"
+msgstr "Field of study"
+
+msgid "Classe"
+msgstr "Class"
+
+msgid "Dates"
+msgstr "Dates"
+
+msgid "Heures"
+msgstr "Hours"
+
+msgid "Aucune séance enregistrée pour cette classe."
+msgstr "No session recorded for this class."
+
+msgid "Heures assurées"
+msgstr "Hours delivered"
+
+msgid "Apprenants"
+msgstr "Learners"
+
+msgid "Notions saisies"
+msgstr "Concepts entered"
+
+msgid "lignes du cahier"
+msgstr "register lines"
+
+msgid "cumul"
+msgstr "total"
+
+msgid "cumul des présences"
+msgstr "total attendance"
+
+msgid "séances renseignées"
+msgstr "sessions filled in"
+
+msgid "Ajouter la séance du jour"
+msgstr "Add today's session"
+
+msgid ""
+"Consultation seule : seuls le formateur affecté, le responsable pédagogique "
+"et la direction peuvent remplir le cahier de texte."
+msgstr ""
+"Read-only: only the assigned trainer, the academic manager and the direction"
+" can fill in the class register."
+
+msgid "Aucune séance enregistrée pour cette formation."
+msgstr "No session recorded for this program."
+
+msgid "%(titre)s — du %(de)s au %(au)s"
+msgstr "%(titre)s — from %(de)s to %(au)s"
+
+msgid "Séance enregistrée dans le cahier de texte."
+msgstr "Session recorded in the class register."
+
+msgid "Ligne du cahier de texte mise à jour."
+msgstr "Class register line updated."

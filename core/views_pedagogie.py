@@ -20,11 +20,11 @@ from . import annee_academique
 from .decorators import business_write_required, role_required
 from .forms import (
     CourseForm, CourseSessionForm, LessonForm, ModuleForm, ResourceFeedbackForm,
-    ResourceForm,
+    ResourceForm, TextbookEntryForm,
 )
 from .models import (
     Attendance, Conversation, Course, CourseSession, Enrollment, Lesson, Module,
-    Resource, ResourceFeedback,
+    Resource, ResourceFeedback, SessionRecord,
 )
 from .utils import log_audit
 
@@ -503,6 +503,201 @@ def group_attendance(request, session_id):
         'attendance_choices': Attendance.Status.choices,
         'present_status': Attendance.Status.PRESENT,
     })
+
+
+# ---------------------------------------------------------------------------
+# Cahier de texte : une ligne par séance, par groupe
+# ---------------------------------------------------------------------------
+
+def _textbook_records(session):
+    """Lignes du cahier de texte, dans l'ordre chronologique."""
+    return SessionRecord.objects.filter(session=session).select_related(
+        'module', 'lesson', 'recorded_by'
+    ).annotate(
+        present_count=Count(
+            'attendances',
+            filter=~Q(attendances__status=Attendance.Status.ABSENT),
+        )
+    ).order_by('date', 'planned_start')
+
+
+def _textbook_header(session):
+    formateurs = ', '.join(
+        f.display_label for f in session.formateurs.all()
+    ) or '—'
+    return {
+        'formateur': formateurs,
+        'filiere': session.course.domain or session.course.title,
+        'classe': _("%(titre)s — du %(de)s au %(au)s") % {
+            'titre': session.course.title,
+            'de': session.starts_at.strftime('%d/%m/%Y'),
+            'au': session.ends_at.strftime('%d/%m/%Y'),
+        },
+    }
+
+
+def _textbook_context(request, session, form=None):
+    records = list(_textbook_records(session))
+    return {
+        'session': session,
+        'records': records,
+        'can_edit': _can_write_session(request.user, session),
+        'form': form or TextbookEntryForm(
+            session=session,
+            initial={
+                'date': timezone.localdate(),
+                'status': SessionRecord.Status.COMPLETED,
+            },
+        ),
+        'header': _textbook_header(session),
+        'totals': {
+            'seances': len(records),
+            'duration_minutes': sum(
+                m for m in (r.display_minutes for r in records) if m is not None
+            ),
+            'apprenants': sum(r.displayed_attendee_count for r in records),
+            'notions': sum(1 for r in records if r.content_covered.strip()),
+        },
+    }
+
+
+@role_required(*PEDAGOGY_ROLES)
+def textbook_index(request):
+    sessions = _my_sessions(request.user).select_related(
+        'course'
+    ).prefetch_related('formateurs').annotate(
+        record_count=Count('records', distinct=True)
+    )
+    query = (request.GET.get('q') or '').strip()
+    if query:
+        sessions = sessions.filter(
+            Q(course__title__icontains=query) |
+            Q(course__domain__icontains=query)
+        )
+    return render(request, 'dashboard/pedagogie/textbook_index.html', {
+        'sessions': sessions.order_by('-starts_at', 'course__title'),
+        'query': query,
+    })
+
+
+@role_required(*PEDAGOGY_ROLES)
+def textbook_session(request, session_id):
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course'), id=session_id
+    )
+    if not _can_access_session(request.user, session):
+        return render(request, 'dashboard/403.html', status=403)
+    return render(
+        request, 'dashboard/pedagogie/textbook_session.html',
+        _textbook_context(request, session),
+    )
+
+
+@business_write_required(*MANAGE_ROLES)
+def textbook_create(request, session_id):
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course'), id=session_id
+    )
+    if not _can_write_session(request.user, session):
+        return render(request, 'dashboard/403.html', status=403)
+    if request.method != 'POST':
+        return redirect('core:dashboard:textbook-session',
+                        session_id=session.id)
+
+    form = TextbookEntryForm(request.POST, session=session)
+    if form.is_valid():
+        record = form.save(commit=False)
+        record.session = session
+        record.recorded_by = request.user
+        if record.status == SessionRecord.Status.COMPLETED:
+            record.actual_start = record.actual_start or record.planned_start
+            record.actual_end = record.actual_end or record.planned_end
+        if not record.topic and record.content_covered:
+            record.topic = record.content_covered.strip()[:200]
+        record.save()
+        log_audit(
+            request, 'SESSION_CREATE', 'SessionRecord', str(record.id),
+            after={
+                'source': 'cahier_de_texte',
+                'session': str(session.id),
+                'date': str(record.date),
+                'status': record.status,
+                'attendee_count': record.attendee_count,
+            },
+        )
+        messages.success(request, _("Séance enregistrée dans le cahier de texte."))
+        return redirect('core:dashboard:textbook-session',
+                        session_id=session.id)
+
+    return render(
+        request, 'dashboard/pedagogie/textbook_session.html',
+        _textbook_context(request, session, form=form),
+    )
+
+
+@business_write_required(*MANAGE_ROLES)
+def textbook_edit(request, record_id):
+    record = get_object_or_404(
+        SessionRecord.objects.select_related(
+            'session__course', 'module', 'lesson'
+        ),
+        id=record_id,
+    )
+    if not _can_write_session(request.user, record.session):
+        return render(request, 'dashboard/403.html', status=403)
+
+    form = TextbookEntryForm(session=record.session, instance=record)
+    if request.method == 'POST':
+        before = {
+            'date': str(record.date),
+            'content_covered': record.content_covered,
+            'attendee_count': record.attendee_count,
+            'notes': record.notes,
+        }
+        form = TextbookEntryForm(
+            request.POST, session=record.session, instance=record
+        )
+        if form.is_valid():
+            record = form.save(commit=False)
+            record.recorded_by = request.user
+            if record.status == SessionRecord.Status.COMPLETED:
+                record.actual_start = record.actual_start or record.planned_start
+                record.actual_end = record.actual_end or record.planned_end
+            record.save()
+            log_audit(
+                request, 'SESSION_UPDATE', 'SessionRecord', str(record.id),
+                before=before,
+                after={
+                    'source': 'cahier_de_texte',
+                    'date': str(record.date),
+                    'content_covered': record.content_covered,
+                    'attendee_count': record.attendee_count,
+                    'notes': record.notes,
+                },
+            )
+            messages.success(request, _("Ligne du cahier de texte mise à jour."))
+            return redirect('core:dashboard:textbook-session',
+                            session_id=record.session_id)
+
+    return render(request, 'dashboard/pedagogie/textbook_form.html', {
+        'form': form,
+        'record': record,
+        'session': record.session,
+    })
+
+
+@role_required(*PEDAGOGY_ROLES)
+def textbook_print(request, session_id):
+    session = get_object_or_404(
+        CourseSession.objects.select_related('course'), id=session_id
+    )
+    if not _can_access_session(request.user, session):
+        return render(request, 'dashboard/403.html', status=403)
+    context = _textbook_context(request, session)
+    context['today'] = timezone.localdate()
+    return render(
+        request, 'dashboard/pedagogie/textbook_print.html', context
+    )
 
 
 @business_write_required('FORMATEUR', 'RESP_PEDA', 'DIRECTION')
