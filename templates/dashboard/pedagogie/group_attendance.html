@@ -49,11 +49,29 @@
 </section>
 
 <section class="ua-card ua-card-pad">
-    <form method="post">
+    <form method="post" id="ua-attendance-form" data-present="{{ present_status }}">
         {% csrf_token %}
         <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
-        <div class="ua-table-wrap">
-            <table class="ua-table">
+        {% if can_edit %}
+        <div class="ua-attendance-toolbar">
+            <p class="ua-muted text-xs ua-attendance-hint">{% translate "Marque tous les étudiants présents d'un seul clic." %}</p>
+            <div class="ua-attendance-tools">
+                <span class="ua-badge ua-badge-green ua-attendance-count">
+                    <span id="ua-attendance-count">{{ summary.presents }}</span>
+                    <span class="ua-attendance-count-total">/ {{ rows|length }} {% translate "présents" %}</span>
+                </span>
+                <button type="button" class="ua-btn ua-btn-light ua-btn-sm" id="ua-attendance-all"
+                        aria-pressed="false"
+                        data-label-check="{% translate 'Tout cocher' %}"
+                        data-label-clear="{% translate 'Tout décocher' %}">
+                    {% icon "check-circle" %}
+                    <span id="ua-attendance-all-label">{% translate "Tout cocher" %}</span>
+                </button>
+            </div>
+        </div>
+        {% endif %}
+        <div class="ua-table-wrap ua-attendance-wrap">
+            <table class="ua-table ua-attendance-table">
                 <thead>
                     <tr>
                         <th>{% translate "Étudiant" %}</th>
@@ -68,17 +86,17 @@
                             <span class="ua-cell-title">{{ row.student.get_full_name|default:row.student.email }}</span>
                             <span class="ua-cell-sub block">{{ row.student.internal_code|default:"—" }}</span>
                         </td>
-                        <td>
-                            <select name="status_{{ row.enrollment.id }}" class="px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;" {% if not can_edit %}disabled{% endif %}>
+                        <td data-label="{% translate 'Statut' %}">
+                            <select name="status_{{ row.enrollment.id }}" class="ua-attendance-status px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;" {% if not can_edit %}disabled{% endif %}>
                                 <option value="">—</option>
                                 {% for value, label in attendance_choices %}
                                 <option value="{{ value }}" {% if row.attendance and row.attendance.status == value %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </td>
-                        <td>
+                        <td data-label="{% translate 'Observation' %}">
                             <input type="text" name="note_{{ row.enrollment.id }}" value="{{ row.attendance.note }}"
-                                   class="px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;width:220px;" {% if not can_edit %}disabled{% endif %}>
+                                   class="ua-attendance-note px-2 py-1 rounded-lg border" style="border-color:#e6e7f5;" {% if not can_edit %}disabled{% endif %}>
                         </td>
                     </tr>
                     {% empty %}
@@ -88,10 +106,165 @@
             </table>
         </div>
         {% if can_edit %}
-        <div class="flex flex-wrap gap-3 mt-5">
+        <div class="ua-attendance-actions flex flex-wrap gap-3 mt-5">
             <button type="submit" class="ua-btn ua-btn-primary">{% icon "check-circle" %} {% translate "Enregistrer les présences" %}</button>
         </div>
         {% endif %}
     </form>
 </section>
+{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style><!--
+.ua-attendance-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+}
+.ua-attendance-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.ua-attendance-count {
+    white-space: nowrap;
+}
+.ua-attendance-count-total {
+    font-weight: 500;
+    opacity: .85;
+}
+.ua-attendance-note {
+    width: 220px;
+    max-width: 100%;
+}
+@media (max-width: 720px) {
+    .ua-attendance-wrap {
+        overflow: visible;
+        padding: 0;
+    }
+    .ua-attendance-table,
+    .ua-attendance-table tbody,
+    .ua-attendance-table tr,
+    .ua-attendance-table td {
+        display: block;
+        width: 100%;
+    }
+    .ua-attendance-table thead {
+        display: none;
+    }
+    .ua-attendance-table tr {
+        margin-bottom: 12px;
+        padding: 12px 14px;
+        border: 1px solid var(--ua-line);
+        border-radius: 16px;
+        background: var(--ua-surface-2);
+    }
+    .ua-attendance-table tr:last-child {
+        margin-bottom: 0;
+    }
+    .ua-attendance-table td {
+        padding: 7px 0;
+        border: 0;
+    }
+    .ua-attendance-table td:first-child {
+        padding-top: 0;
+    }
+    .ua-attendance-table td:last-child {
+        padding-bottom: 0;
+    }
+    .ua-attendance-table td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 4px;
+        color: var(--ua-table-head);
+        font-size: 0.64rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .ua-attendance-table .ua-attendance-status,
+    .ua-attendance-table .ua-attendance-note {
+        width: 100%;
+    }
+    .ua-attendance-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .ua-attendance-tools {
+        justify-content: space-between;
+    }
+    .ua-attendance-hint {
+        order: 2;
+    }
+    .ua-attendance-toolbar .ua-btn,
+    .ua-attendance-actions .ua-btn {
+        width: 100%;
+    }
+    .ua-attendance-actions {
+        position: sticky;
+        bottom: 10px;
+        z-index: 2;
+        padding-top: 8px;
+        background: var(--ua-surface);
+    }
+}
+--></style>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if can_edit %}
+<script>
+(function () {
+    var button = document.getElementById('ua-attendance-all');
+    if (!button) return;
+    var label = document.getElementById('ua-attendance-all-label');
+    var counter = document.getElementById('ua-attendance-count');
+    var selects = Array.prototype.slice.call(
+        document.querySelectorAll('.ua-attendance-status')
+    );
+    var presentValue = document.getElementById('ua-attendance-form').dataset.present;
+    var active = selects.filter(function (select) {
+        return !select.disabled;
+    });
+
+    function allPresent() {
+        return active.length > 0 && active.every(function (select) {
+            return select.value === presentValue;
+        });
+    }
+
+    function refresh() {
+        var marked = active.filter(function (select) {
+            return select.value === presentValue;
+        }).length;
+        if (counter) counter.textContent = marked;
+        var every = allPresent();
+        button.setAttribute('aria-pressed', every ? 'true' : 'false');
+        if (label) {
+            label.textContent = every
+                ? button.dataset.labelClear
+                : button.dataset.labelCheck;
+        }
+    }
+
+    button.addEventListener('click', function () {
+        var next = allPresent() ? '' : presentValue;
+        active.forEach(function (select) {
+            select.value = next;
+        });
+        refresh();
+    });
+
+    active.forEach(function (select) {
+        select.addEventListener('change', refresh);
+    });
+    refresh();
+})();
+</script>
+{% endif %}
 {% endblock %}

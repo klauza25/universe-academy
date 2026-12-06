@@ -5952,3 +5952,15 @@ msgstr "Take attendance"
 
 msgid "Pointage"
 msgstr "Attendance"
+
+msgid "Marque tous les étudiants présents d'un seul clic."
+msgstr "Mark every student present in one click."
+
+msgid "Tout cocher"
+msgstr "Check all"
+
+msgid "Tout décocher"
+msgstr "Uncheck all"
+
+msgid "présents"
+msgstr "present"

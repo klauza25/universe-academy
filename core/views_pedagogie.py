@@ -501,6 +501,7 @@ def group_attendance(request, session_id):
         'summary': summary,
         'can_edit': can_edit,
         'attendance_choices': Attendance.Status.choices,
+        'present_status': Attendance.Status.PRESENT,
     })
 
 

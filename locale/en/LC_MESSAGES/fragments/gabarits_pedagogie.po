@@ -140,6 +140,18 @@ msgstr "No student enrolled in this class group."
 msgid "Enregistrer les présences"
 msgstr "Save attendance"
 
+msgid "Marque tous les étudiants présents d'un seul clic."
+msgstr "Mark every student present in one click."
+
+msgid "Tout cocher"
+msgstr "Check all"
+
+msgid "Tout décocher"
+msgstr "Uncheck all"
+
+msgid "présents"
+msgstr "present"
+
 msgid "Annuler"
 msgstr "Cancel"
 

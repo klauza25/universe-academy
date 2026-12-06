@@ -374,6 +374,7 @@ class AttendanceTests(PedagogyTestBase):
         secretary_client = self.client_for(self.secretaire)
         response = secretary_client.get(self.attendance_url())
         self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="ua-attendance-all"')
         response = secretary_client.post(
             self.attendance_url(),
             {
@@ -383,6 +384,16 @@ class AttendanceTests(PedagogyTestBase):
         )
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Attendance.objects.exists())
+
+    def test_attendance_sheet_proposes_bulk_present(self):
+        response = self.trainer_client.get(self.attendance_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="ua-attendance-all"')
+        self.assertContains(response, 'id="ua-attendance-count"')
+        self.assertContains(response, 'data-label-clear="Tout décocher"')
+        self.assertContains(response, 'ua-attendance-table')
+        self.assertContains(response, 'Tout cocher')
+        self.assertContains(response, 'Tout décocher')
 
     def make_extra_group(self, name, trainer=None):
         session = CourseSession.objects.create(
