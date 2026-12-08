@@ -72,6 +72,13 @@
                         <p class="mt-1 text-xs text-slate-500">{{ form.requested_role.help_text }}</p>
                     </div>
 
+                    <div>
+                        <label for="{{ form.requested_course.id_for_label }}" class="mb-1 block text-xs font-medium text-slate-600">{% translate "Option et formation" %}</label>
+                        {{ form.requested_course }}
+                        {% for error in form.requested_course.errors %}<p class="mt-1 text-xs text-rose-600">{{ error }}</p>{% endfor %}
+                        <p class="mt-1 text-xs text-slate-500">{{ form.requested_course.help_text }}</p>
+                    </div>
+
                     <button type="submit" class="mt-2 w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
                         {% translate "Envoyer ma demande" %}
                     </button>

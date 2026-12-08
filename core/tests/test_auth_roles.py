@@ -86,6 +86,26 @@ class PendingAccountCompletionTests(BusinessTestBase):
         self.assertEqual(user.pending_access_request.requested_role, '')
         self.assertFalse(user.roles.exists())
 
+    def test_completion_of_student_request_records_option_and_formation(self):
+        user = self._pending('pending-etudiant@test.local')
+
+        client = self.client_for(user)
+        response = client.post(reverse('core:complete-access-request'), {
+            'first_name': 'Postulant',
+            'last_name': 'Étudiant',
+            'phone': '+242060000098',
+            'requested_role': RoleKey.ETUDIANT,
+            'requested_course': self.course.pk,
+        })
+        self.assertRedirects(
+            response, reverse('core:pending-approval'),
+            fetch_redirect_response=False,
+        )
+
+        access_request = user.pending_access_request
+        self.assertEqual(access_request.requested_role, RoleKey.ETUDIANT)
+        self.assertEqual(access_request.requested_course, self.course)
+
 
 class RegistrationTests(BusinessTestBase):
     def test_registered_user_has_no_effective_role_and_no_access(self):
@@ -162,6 +182,17 @@ class AccessApprovalTests(BusinessTestBase):
         self.assertNotContains(response, 'value="ADMIN"')
         self.assertContains(response, 'value="FORMATEUR" selected')
         self.assertContains(response, 'postulant@test.local')
+
+    def test_review_screen_shows_requested_option_and_formation(self):
+        self.access_request.requested_role = RoleKey.ETUDIANT
+        self.access_request.requested_course = self.course
+        self.access_request.save()
+
+        response = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:access-requests'))
+
+        self.assertContains(response, 'Option Informatique')
+        self.assertContains(response, 'Formation Développement Web')
 
     def test_approval_assigns_only_the_selected_role(self):
         response = self.approve(RoleKey.FORMATEUR)

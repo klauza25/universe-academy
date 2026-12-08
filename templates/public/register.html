@@ -75,6 +75,13 @@
                         <p class="mt-1 text-xs text-slate-500">{{ form.requested_role.help_text }}</p>
                     </div>
 
+                    <div>
+                        <label for="{{ form.requested_course.id_for_label }}" class="mb-1 block text-xs font-medium text-slate-600">{% translate "Option et formation" %}</label>
+                        {{ form.requested_course }}
+                        {% for error in form.requested_course.errors %}<p class="mt-1 text-xs text-rose-600">{{ error }}</p>{% endfor %}
+                        <p class="mt-1 text-xs text-slate-500">{{ form.requested_course.help_text }}</p>
+                    </div>
+
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                             <label for="{{ form.password.id_for_label }}" class="mb-1 block text-xs font-medium text-slate-600">{% translate "Mot de passe" %}</label>

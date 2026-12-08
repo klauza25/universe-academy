@@ -153,6 +153,7 @@ class RegistrationTests(BusinessTestBase):
             'last_name': 'Production',
             'email': 'compat.production@test.local',
             'requested_role': RoleKey.ETUDIANT,
+            'requested_course': self.course.pk,
             'password': 'CompatPass123!',
             'password_confirm': 'CompatPass123!',
         })
@@ -201,6 +202,56 @@ class RegistrationTests(BusinessTestBase):
         self.assertEqual(access_request.status, AccessRequest.Status.PENDING)
         self.assertTrue(AuditLog.objects.filter(
             action='REGISTER', entity_id=str(user.id)).exists())
+
+    def test_register_student_records_option_and_formation(self):
+        response = self.client.post(reverse('core:register'), {
+            'first_name': 'Sylvie',
+            'last_name': 'Nkounkou',
+            'email': 'sylvie@test.local',
+            'requested_role': RoleKey.ETUDIANT,
+            'requested_course': self.course.pk,
+            'password': 'SylviePass123!',
+            'password_confirm': 'SylviePass123!',
+        })
+        self.assertRedirects(
+            response, reverse('core:pending-approval'),
+            fetch_redirect_response=False,
+        )
+        access_request = AccessRequest.objects.get(
+            user__email='sylvie@test.local')
+        self.assertEqual(access_request.requested_course, self.course)
+
+    def test_register_student_requires_option_and_formation(self):
+        response = self.client.post(reverse('core:register'), {
+            'first_name': 'Sylvie',
+            'last_name': 'Nkounkou',
+            'email': 'sylvie.sans.formation@test.local',
+            'requested_role': RoleKey.ETUDIANT,
+            'password': 'SylviePass123!',
+            'password_confirm': 'SylviePass123!',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "pour une demande étudiante.",
+        )
+        self.assertFalse(User.objects.filter(
+            email='sylvie.sans.formation@test.local').exists())
+
+    def test_pending_page_recalls_option_and_formation(self):
+        candidat = self.make_user(
+            RoleKey.ETUDIANT, 'sylvie.en-attente@test.local',
+            status=AccountStatus.PENDING_APPROVAL,
+        )
+        AccessRequest.objects.create(
+            user=candidat,
+            requested_role=RoleKey.ETUDIANT,
+            requested_course=self.course,
+        )
+        response = self.client_for(candidat).get(
+            reverse('core:pending-approval'))
+        self.assertContains(response, 'Option et formation demandées')
+        self.assertContains(response, 'Informatique — Développement Web')
 
     def test_register_rejects_super_admin_role_request(self):
         response = self.client.post(reverse('core:register'), {

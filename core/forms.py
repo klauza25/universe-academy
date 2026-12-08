@@ -45,6 +45,24 @@ def enrollable_sessions():
     ).select_related('course').order_by('course__title', 'starts_at')
 
 
+class CourseChoiceField(forms.ModelChoiceField):
+    """Formation dont le libellé rappelle l'option (domaine) et le nom."""
+
+    def label_from_instance(self, obj):
+        return f"{obj.domain} — {obj.title}"
+
+
+def requested_course_field():
+    return CourseChoiceField(
+        label=_("Option et formation"),
+        queryset=Course.objects.filter(active=True).order_by('domain', 'title'),
+        required=False,
+        empty_label=_("-- Choisir une option et une formation --"),
+        widget=forms.Select(attrs={'class': INPUT_CLASS}),
+        help_text=_("Pour une demande étudiante : option et formation dans lesquelles l'étudiant doit être inscrit."),
+    )
+
+
 class LoginForm(forms.Form):
     identifier = forms.CharField(
         label=_("Identifiant"),
@@ -98,6 +116,7 @@ class RegisterForm(PublicHoneypotModelForm):
         widget=forms.Select(attrs={'class': INPUT_CLASS}),
         help_text=_("Votre demande sera examinée : aucun accès n'est accordé avant validation."),
     )
+    requested_course = requested_course_field()
 
     class Meta:
         model = User
@@ -116,6 +135,14 @@ class RegisterForm(PublicHoneypotModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if (
+            cleaned.get('requested_role') == RoleKey.ETUDIANT
+            and not cleaned.get('requested_course')
+        ):
+            self.add_error(
+                'requested_course',
+                _("Choisissez l'option et la formation pour une demande étudiante."),
+            )
         password = cleaned.get('password')
         password_confirm = cleaned.get('password_confirm')
         if password and password_confirm and password != password_confirm:
@@ -355,6 +382,7 @@ class AccessRequestCompletionForm(forms.ModelForm):
         widget=forms.Select(attrs={'class': INPUT_CLASS}),
         help_text=_("Votre demande sera examinée : aucun accès n'est accordé avant validation."),
     )
+    requested_course = requested_course_field()
 
     class Meta:
         model = User
@@ -370,6 +398,18 @@ class AccessRequestCompletionForm(forms.ModelForm):
                 'class': INPUT_CLASS, 'placeholder': '+242 06 XXX XX XX'
             }),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            cleaned.get('requested_role') == RoleKey.ETUDIANT
+            and not cleaned.get('requested_course')
+        ):
+            self.add_error(
+                'requested_course',
+                _("Choisissez l'option et la formation pour une demande étudiante."),
+            )
+        return cleaned
 
 
 class EmailChangeForm(forms.Form):

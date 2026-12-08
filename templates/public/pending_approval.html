@@ -33,6 +33,11 @@
                 <p>{% translate "Rôle demandé :" %}
                     <strong class="text-slate-900">{{ access_request.get_requested_role_display|default:role_definir }}</strong>
                 </p>
+                {% if access_request.requested_course %}
+                <p class="mt-1">{% translate "Option et formation demandées :" %}
+                    <strong class="text-slate-900">{{ access_request.requested_course.domain }} — {{ access_request.requested_course.title }}</strong>
+                </p>
+                {% endif %}
                 <p class="mt-1 text-xs text-slate-500">
                     {% blocktrans with d=access_request.created_at|date:"d/m/Y à H:i" %}Demande envoyée le {{ d }}. Aucun accès n'est accordé avant la décision du super administrateur.{% endblocktrans %}
                 </p>

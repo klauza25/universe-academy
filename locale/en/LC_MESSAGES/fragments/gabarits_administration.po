@@ -230,3 +230,12 @@ msgstr "none assigned"
 
 msgid "Aucune session active"
 msgstr "No active class group"
+
+msgid "Option et formation demandées :"
+msgstr "Requested option and program:"
+
+msgid "À inscrire dans cette option et cette formation"
+msgstr "To be enrolled in this option and this program"
+
+msgid "Option %(option)s · Formation %(formation)s"
+msgstr "Option %(option)s · Program %(formation)s"

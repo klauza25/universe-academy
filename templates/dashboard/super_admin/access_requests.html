@@ -71,6 +71,14 @@
                         <p class="ua-cell-title">
                             {{ ar.get_requested_role_display|default:var_role_definir }}
                         </p>
+                        {% if ar.requested_course %}
+                        <p class="mt-1">
+                            <span class="ua-badge ua-badge-indigo"
+                                  title="{% translate 'À inscrire dans cette option et cette formation' %}">
+                                {% blocktrans with option=ar.requested_course.domain formation=ar.requested_course.title %}Option {{ option }} · Formation {{ formation }}{% endblocktrans %}
+                            </span>
+                        </p>
+                        {% endif %}
                         {% if ar.assigned_role %}
                         <p class="ua-cell-sub">
                             {% blocktrans with r=ar.get_assigned_role_display %}Attribué : {{ r }}{% endblocktrans %}

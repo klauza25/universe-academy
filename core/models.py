@@ -357,6 +357,12 @@ class AccessRequest(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='access_requests')
     requested_role = models.CharField(max_length=20, choices=RoleKey.choices, blank=True)
+    requested_course = models.ForeignKey(
+        'Course', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='access_requests',
+        verbose_name=_("Option et formation demandées"),
+        help_text=_("Formation choisie par l'étudiant ; son domaine est l'option."),
+    )
     assigned_role = models.CharField(
         max_length=20, choices=RoleKey.choices, blank=True,
         help_text=_("Rôle effectif attribué lors de l'approbation"),

@@ -180,6 +180,12 @@
                         <span class="ua-badge ua-badge-amber">
                             {{ ar.get_requested_role_display|default:var_role_definir }}
                         </span>
+                        {% if ar.requested_course %}
+                        <span class="ua-badge ua-badge-indigo mt-1"
+                              title="{% translate 'À inscrire dans cette option et cette formation' %}">
+                            {% blocktrans with option=ar.requested_course.domain formation=ar.requested_course.title %}Option {{ option }} · Formation {{ formation }}{% endblocktrans %}
+                        </span>
+                        {% endif %}
                     </td>
                     <td class="ua-muted whitespace-nowrap">{{ ar.created_at|date:"d/m/Y H:i" }}</td>
                     <td class="text-right">

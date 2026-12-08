@@ -176,14 +176,25 @@ def register_view(request):
             user.save()
 
             # Le rôle choisi est une demande, jamais un rôle effectif.
+            requested_course = (
+                form.cleaned_data.get('requested_course')
+                if form.cleaned_data['requested_role'] == RoleKey.ETUDIANT
+                else None
+            )
             AccessRequest.objects.create(
                 user=user,
                 requested_role=form.cleaned_data['requested_role'],
+                requested_course=requested_course,
             )
 
             log_audit(
                 request, 'REGISTER', 'User', str(user.id),
-                after={'requested_role': form.cleaned_data['requested_role']},
+                after={
+                    'requested_role': form.cleaned_data['requested_role'],
+                    'requested_course': (
+                        str(requested_course.id) if requested_course else None
+                    ),
+                },
             )
             login(request, user)
             return redirect('core:pending-approval')
@@ -224,7 +235,10 @@ def complete_access_request(request):
     pending = user.pending_access_request
     form = AccessRequestCompletionForm(
         instance=user,
-        initial={'requested_role': pending.requested_role if pending else ''},
+        initial={
+            'requested_role': pending.requested_role if pending else '',
+            'requested_course': pending.requested_course if pending else None,
+        },
     )
     if request.method == 'POST':
         form = AccessRequestCompletionForm(request.POST, instance=user)
@@ -232,14 +246,25 @@ def complete_access_request(request):
             user = form.save()
             access_request = pending or AccessRequest.objects.create(user=user)
             access_request.requested_role = form.cleaned_data['requested_role']
+            access_request.requested_course = (
+                form.cleaned_data.get('requested_course')
+                if form.cleaned_data['requested_role'] == RoleKey.ETUDIANT
+                else None
+            )
             access_request.status = AccessRequest.Status.PENDING
-            access_request.save(update_fields=['requested_role', 'status'])
+            access_request.save(update_fields=[
+                'requested_role', 'requested_course', 'status',
+            ])
             log_audit(
                 request, 'ACCESS_REQUEST_SUBMIT', 'AccessRequest',
                 str(access_request.id),
                 after={
                     'user': str(user.id),
                     'requested_role': access_request.requested_role,
+                    'requested_course': (
+                        str(access_request.requested_course_id)
+                        if access_request.requested_course_id else None
+                    ),
                 },
             )
             messages.success(request, _("Votre demande d'accès a été enregistrée."))
@@ -1014,7 +1039,9 @@ def access_requests_list(request):
     if status_filter not in {'all', 'PENDING', 'APPROVED', 'REJECTED'}:
         status_filter = 'all'
 
-    requests_qs = AccessRequest.objects.select_related('user', 'reviewed_by')
+    requests_qs = AccessRequest.objects.select_related(
+        'user', 'reviewed_by', 'requested_course'
+    )
     if (
         not request.user.is_elevated
         and not request.user.has_role('RESP_PEDA')
@@ -1418,7 +1445,7 @@ def admin_dashboard(request):
             status=PasswordResetRequest.Status.PENDING
         ).exclude(user=request.user).count(),
         'pending_access_requests': AccessRequest.objects.select_related(
-            'user'
+            'user', 'requested_course'
         ).filter(status=AccessRequest.Status.PENDING)[:5],
         'total_trainers': User.objects.filter(
             roles__key='FORMATEUR', account_status=AccountStatus.ACTIVE

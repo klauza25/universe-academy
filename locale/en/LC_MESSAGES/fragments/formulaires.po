@@ -367,3 +367,21 @@ msgstr "The payment cannot be dated after today (%(jour)s)."
 
 msgid "Solde insuffisant : %(caisse)s est à %(disponibles)s %(devise)s et cette écriture la mènerait à %(projet)s."
 msgstr "Insufficient balance: %(caisse)s holds %(disponibles)s %(devise)s and this entry would take it to %(projet)s."
+
+msgid "Option et formation"
+msgstr "Option and program"
+
+msgid "-- Choisir une option et une formation --"
+msgstr "-- Select an option and a program --"
+
+msgid "Pour une demande étudiante : option et formation dans lesquelles l'étudiant doit être inscrit."
+msgstr "For a student request: the option and program the student must be enrolled in."
+
+msgid "Choisissez l'option et la formation pour une demande étudiante."
+msgstr "Choose the option and program for a student request."
+
+msgid "Option et formation demandées"
+msgstr "Requested option and program"
+
+msgid "Formation choisie par l'étudiant ; son domaine est l'option."
+msgstr "Program chosen by the student; its domain is the option."
