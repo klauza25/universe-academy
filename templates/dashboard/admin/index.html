@@ -10,6 +10,9 @@
 {% blocktrans with a=active_students p=pending_requests %}{{ a }} étudiant(s) actif(s) et {{ p }} demande(s) d'accès en attente sur la plateforme.{% endblocktrans %}
 {% endblock %}
 {% block hero_actions %}
+<a href="{% url 'core:dashboard:trainer-checkin' %}" class="ua-btn ua-btn-light">
+    {% icon "user-check" %} {% translate "Pointage des formateurs" %}
+</a>
 <a href="{% url 'core:dashboard:user-list' %}" class="ua-btn ua-btn-light">
     {% icon "users" %} {% translate "Consulter les utilisateurs" %}
 </a>

@@ -10,6 +10,9 @@
 {% blocktrans with p=pending_requests s=scholarship_pending %}{{ p }} demande(s) d'accès et {{ s }} candidature(s) bourse attendent votre validation.{% endblocktrans %}
 {% endblock %}
 {% block hero_actions %}
+<a href="{% url 'core:dashboard:trainer-checkin' %}" class="ua-btn ua-btn-light">
+    {% icon "user-check" %} {% translate "Pointage des formateurs" %}
+</a>
 {% translate "Lancer la synchronisation des classeurs ? Les données importées seront mises à jour." as confirmation_sync %}
 <a href="{% url 'core:dashboard:synchronisation-page' %}"
    class="ua-btn ua-btn-light"

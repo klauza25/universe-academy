@@ -27,7 +27,7 @@
         </div>
         {% endif %}
 
-        <div class="{% if can_view_checkins %}grid gap-5 lg:grid-cols-2{% else %}mx-auto max-w-lg{% endif %}">
+        <div class="grid gap-5 lg:grid-cols-2">
             <div class="rounded-2xl bg-white shadow-xl shadow-slate-200/60 ring-1 ring-slate-200">
                 <div class="px-6 py-8 sm:px-8">
                     <div class="mb-6">
@@ -64,7 +64,6 @@
                 </div>
             </div>
 
-            {% if can_view_checkins %}
             <div class="rounded-2xl bg-white shadow-xl shadow-slate-200/60 ring-1 ring-slate-200">
                 <div class="px-6 py-8 sm:px-8">
                     <div class="flex items-start justify-between gap-3">
@@ -92,7 +91,6 @@
                     </div>
                 </div>
             </div>
-            {% endif %}
         </div>
 
         <p class="mt-6 text-center text-sm text-slate-500">
