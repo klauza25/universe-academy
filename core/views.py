@@ -428,6 +428,14 @@ def super_admin_dashboard(request):
     ).filter(net_amount__gt=F('paid_total')).count()
 
     cash_rows = accounts_with_balance()
+    entrees_par_compte = {
+        ligne['account_id']: ligne['total']
+        for ligne in periode_transactions.filter(
+            tx_type=CashTransaction.Type.IN
+        ).values('account_id').annotate(total=Sum('amount'))
+    }
+    for row in cash_rows:
+        row['income_month'] = entrees_par_compte.get(row['account'].pk, 0)
 
     context = {
         **finance,
@@ -466,6 +474,7 @@ def super_admin_dashboard(request):
         ).count(),
         'cash_rows': cash_rows,
         'cash_total': sum(row['balance'] for row in cash_rows),
+        'cash_income_total': sum(row['income_month'] for row in cash_rows),
         'outstanding_amount': outstanding_receivables(),
         'incomplete_enrollments': incomplete_enrollments,
         'closure_gap_count': CashClosure.objects.exclude(

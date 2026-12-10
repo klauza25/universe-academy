@@ -108,6 +108,36 @@ class DashboardFinancePeriodeTest(BusinessTestBase):
         self.assertEqual(page.context['finance_expense_principale'], 0)
         self.assertEqual(page.context['finance_net_principale'], 9000)
 
+    def test_les_caisses_affichent_les_entrees_du_mois(self):
+        self._operation(
+            CashTransaction.Type.IN, 4000, self.today,
+            self.income_category, compte=self.mobile,
+        )
+        page = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:super-admin-dashboard'))
+        entrees = {
+            row['account'].name: row['income_month']
+            for row in page.context['cash_rows']
+        }
+        self.assertEqual(entrees['Caisse principale'], 5000)
+        self.assertEqual(entrees['Mobile Money'], 4000)
+        self.assertEqual(page.context['cash_income_total'], 9000)
+        self.assertContains(page, 'Entrées du mois')
+        self.assertContains(page, 'id_caisses_mois')
+
+    def test_les_entrees_des_caisses_suivent_le_filtre(self):
+        passe = self.entree_passee.occurred_at.date()
+        page = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:super-admin-dashboard'),
+            {'annee': passe.year, 'mois': passe.month})
+        entrees = {
+            row['account'].name: row['income_month']
+            for row in page.context['cash_rows']
+        }
+        self.assertEqual(entrees['Caisse principale'], 9000)
+        self.assertEqual(entrees['Mobile Money'], 0)
+        self.assertEqual(page.context['cash_income_total'], 9000)
+
     def test_sans_caisse_principale_la_carte_reste_est_absente(self):
         CashAccount.objects.filter(pk=self.cash.pk).update(
             name='Caisse secondaire', kind=CashAccount.Kind.BANK)

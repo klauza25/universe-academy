@@ -132,22 +132,58 @@
     </section>
 
     <section class="ua-card ua-card-pad">
-        <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center justify-between mb-3">
             <h2 class="ua-section-title">{% translate "Caisses & points de contrôle" %}</h2>
             <a href="{% url 'core:dashboard:accounts' %}" class="text-xs font-semibold" style="color:#5b5bf6;">{% translate "Gérer" %}</a>
         </div>
+        {# Filtre des entrées affichées : mois courant par défaut, comme le contrôle financier. #}
+        <form method="get" class="flex flex-wrap items-end gap-2 mb-3">
+            {% for cle, valeurs in request.GET.lists %}
+                {% if cle != 'annee' and cle != 'mois' %}
+                    {% for valeur in valeurs %}
+                        <input type="hidden" name="{{ cle }}" value="{{ valeur }}">
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+            <div class="flex-1">
+                <label class="text-xs ua-muted block mb-1" for="id_caisses_mois">{% translate "Mois" %}</label>
+                <select id="id_caisses_mois" name="mois" onchange="this.form.submit()"
+                        class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+                    {% for numero, libelle in finance_mois_choices %}
+                    <option value="{{ numero }}" {% if numero == finance_mois %}selected{% endif %}>{{ libelle|capfirst }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="w-24">
+                <label class="text-xs ua-muted block mb-1" for="id_caisses_annee">{% translate "Année" %}</label>
+                <select id="id_caisses_annee" name="annee" onchange="this.form.submit()"
+                        class="w-full px-3 py-2 rounded-xl border text-sm" style="border-color:#e6e7f5;">
+                    {% for une_annee in finance_annees %}
+                    <option value="{{ une_annee }}" {% if une_annee == finance_annee %}selected{% endif %}>{{ une_annee }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+        <div class="flex items-center justify-between text-xs ua-muted mb-1">
+            <span>{% translate "Caisse / compte" %}</span>
+            <span>{% translate "Entrées du mois" %}</span>
+        </div>
         {% for row in cash_rows %}
         <div class="ua-list-row">
-            <div>
+            <div class="min-w-0">
                 <p class="text-sm font-semibold">{{ row.account.name }}</p>
-                <p class="text-xs ua-muted">{{ row.account.get_kind_display }}</p>
+                <p class="text-xs {% if row.balance < 0 %}text-rose-700{% else %}ua-muted{% endif %}">{{ row.account.get_kind_display }} · {% translate "Solde" %} {{ row.balance }} {{ row.account.currency }}</p>
             </div>
-            <span class="text-sm font-bold {% if row.balance < 0 %}text-rose-700{% endif %}">{{ row.balance }} {{ row.account.currency }}</span>
+            <span class="text-sm font-bold text-emerald-700 whitespace-nowrap">{{ row.income_month }} {{ row.account.currency }}</span>
         </div>
         {% empty %}
         <p class="ua-empty">{% translate "Aucune caisse active." %}</p>
         {% endfor %}
         <div class="mt-3 flex items-center justify-between text-sm">
+            <span class="ua-muted">{% translate "Total des entrées du mois" %}</span>
+            <span class="font-bold text-emerald-700">{{ cash_income_total }} {{ plateforme.devise }}</span>
+        </div>
+        <div class="flex items-center justify-between text-sm">
             <span class="ua-muted">{% translate "Solde total" %}</span>
             <span class="font-bold">{{ cash_total }} {{ plateforme.devise }}</span>
         </div>
