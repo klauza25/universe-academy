@@ -55,7 +55,9 @@
 {% translate "Encaissés sur la période" as hint_encaisses %}
 {% translate "Salaires & formateurs" as lbl_salaires %}
 {% translate "Versés sur la période" as hint_verses %}
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-6">
+{% translate "Reste du mois" as lbl_reste %}
+{% translate "Caisse principale · entrées − sorties" as hint_reste %}
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-5 mb-6">
     <a href="{% url 'core:dashboard:finance-supervision' %}?from={{ finance_debut|date:'Y-m-d' }}&to={{ finance_fin|date:'Y-m-d' }}&type=IN" class="block">
         {% include "dashboard/_stat.html" with label=lbl_entrees value=finance_income|floatformat:0 icon="trending-up" tone="green" unite=plateforme.devise hint=hint_valides %}
     </a>
@@ -68,6 +70,11 @@
     <a href="{% url 'core:dashboard:finance-supervision' %}?from={{ finance_debut|date:'Y-m-d' }}&to={{ finance_fin|date:'Y-m-d' }}&q=Salaires&type=OUT" class="block">
         {% include "dashboard/_stat.html" with label=lbl_salaires value=finance_salaries|floatformat:0 icon="users" tone="amber" unite=plateforme.devise hint=hint_verses %}
     </a>
+    {% if finance_caisse_principale %}
+    <a href="{% url 'core:dashboard:finance-supervision' %}?from={{ finance_debut|date:'Y-m-d' }}&to={{ finance_fin|date:'Y-m-d' }}&account={{ finance_caisse_principale.id }}" class="block">
+        {% include "dashboard/_stat.html" with label=lbl_reste value=finance_net_principale|floatformat:0 icon="chart" tone="indigo" unite=plateforme.devise hint=hint_reste %}
+    </a>
+    {% endif %}
 </div>
 
 {% include "dashboard/_validation_queue.html" %}

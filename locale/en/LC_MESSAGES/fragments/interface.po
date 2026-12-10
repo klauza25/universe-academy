@@ -189,3 +189,9 @@ msgstr "Paid during the period"
 
 msgid "Validées"
 msgstr "Validated"
+
+msgid "Reste du mois"
+msgstr "Remaining for the month"
+
+msgid "Caisse principale · entrées − sorties"
+msgstr "Main cash register · inflows − outflows"

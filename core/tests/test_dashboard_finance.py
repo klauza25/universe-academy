@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import CashTransaction
+from core.models import CashAccount, CashTransaction
 
 from .base import BusinessTestBase
 
@@ -25,12 +25,12 @@ class DashboardFinancePeriodeTest(BusinessTestBase):
         self.entree_passee = self._operation(
             CashTransaction.Type.IN, 9000, mois_passe, self.income_category)
 
-    def _operation(self, tx_type, montant, jour, categorie):
+    def _operation(self, tx_type, montant, jour, categorie, compte=None):
         return CashTransaction.objects.create(
             tx_type=tx_type,
             label="Opération de test",
             amount=montant,
-            account=self.cash,
+            account=compte or self.cash,
             category=categorie,
             status=CashTransaction.Status.VALIDATED,
             occurred_at=timezone.make_aware(
@@ -46,7 +46,9 @@ class DashboardFinancePeriodeTest(BusinessTestBase):
         self.assertEqual(page.context['finance_mois'], self.today.month)
         self.assertEqual(page.context['finance_income'], 5000)
         self.assertEqual(page.context['finance_expense'], 2000)
+        self.assertEqual(page.context['finance_net_principale'], 3000)
         self.assertContains(page, 'Entrées du mois')
+        self.assertContains(page, 'Reste du mois')
         self.assertContains(page, 'id_finance_mois')
 
     def test_le_filtre_annee_et_mois_change_les_totaux_admin(self):
@@ -82,6 +84,38 @@ class DashboardFinancePeriodeTest(BusinessTestBase):
         self.assertEqual(page.context['finance_expense'], 0)
         self.assertEqual(page.context['finance_transaction_count'], 1)
         self.assertContains(page, 'Sorties du mois')
+
+    def test_le_reste_du_mois_ne_compte_que_la_caisse_principale(self):
+        self._operation(
+            CashTransaction.Type.IN, 4000, self.today,
+            self.income_category, compte=self.mobile,
+        )
+        page = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:super-admin-dashboard'))
+        self.assertEqual(page.context['finance_income'], 9000)
+        self.assertEqual(page.context['finance_income_principale'], 5000)
+        self.assertEqual(page.context['finance_expense_principale'], 2000)
+        self.assertEqual(page.context['finance_net_principale'], 3000)
+        self.assertContains(page, 'Reste du mois')
+        self.assertContains(page, 'Caisse principale · entrées − sorties')
+
+    def test_le_reste_du_mois_suit_le_filtre_de_periode(self):
+        passe = self.entree_passee.occurred_at.date()
+        page = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:super-admin-dashboard'),
+            {'annee': passe.year, 'mois': passe.month})
+        self.assertEqual(page.context['finance_income_principale'], 9000)
+        self.assertEqual(page.context['finance_expense_principale'], 0)
+        self.assertEqual(page.context['finance_net_principale'], 9000)
+
+    def test_sans_caisse_principale_la_carte_reste_est_absente(self):
+        CashAccount.objects.filter(pk=self.cash.pk).update(
+            name='Caisse secondaire', kind=CashAccount.Kind.BANK)
+        page = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:super-admin-dashboard'))
+        self.assertIsNone(page.context['finance_caisse_principale'])
+        self.assertEqual(page.context['finance_net_principale'], 0)
+        self.assertNotContains(page, 'Reste du mois')
 
     def test_le_tableau_assistant_a_le_meme_filtre(self):
         client = self.client_for(self.assistant)

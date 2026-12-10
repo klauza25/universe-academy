@@ -6132,3 +6132,9 @@ msgstr "To be enrolled in this option and this program"
 
 msgid "Option %(option)s · Formation %(formation)s"
 msgstr "Option %(option)s · Program %(formation)s"
+
+msgid "Reste du mois"
+msgstr "Remaining for the month"
+
+msgid "Caisse principale · entrées − sorties"
+msgstr "Main cash register · inflows − outflows"

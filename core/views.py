@@ -66,6 +66,10 @@ CATEGORIES_SALAIRES = (
     'Salaires', 'Avances sur salaire', 'Paiements des formateurs',  # i18n-exempt : noms stockés en base, affichés tels quels
 )
 
+# Caisse de référence des imports et du « reste du mois » : c'est le compte que
+# la saisie et les classeurs alimentent par défaut.
+CAISSE_PRINCIPALE = 'Caisse principale'  # i18n-exempt : nom stocké en base, caisse de référence
+
 
 def peut_gerer_comptes(user):
     """Super admin et assistant admin peuvent gérer les comptes et les rôles."""
@@ -1379,6 +1383,21 @@ def scholarship_review_detail(request, app_id):
     })
 
 
+def _caisse_principale():
+    """Caisse de référence du « reste du mois » : celle des imports.
+
+    Le nom est une convention de la base (imports, dotation initiale). Si elle
+    a été renommée, on retombe sur la première caisse d'espèces active pour ne
+    pas afficher un reste trompeur à zéro.
+    """
+    caisse = CashAccount.objects.filter(name=CAISSE_PRINCIPALE).first()
+    if caisse is None:
+        caisse = CashAccount.objects.filter(
+            kind=CashAccount.Kind.CASH, active=True
+        ).order_by('created_at', 'name').first()
+    return caisse
+
+
 def _finance_periode_context(request, today):
     """Période financière des tableaux de bord : mois en cours par défaut.
 
@@ -1407,6 +1426,17 @@ def _finance_periode_context(request, today):
         occurred_at__year=annee,
         occurred_at__month=mois,
     )
+    caisse = _caisse_principale()
+    mouvements_caisse = (
+        transactions.filter(account=caisse) if caisse is not None
+        else transactions.none()
+    )
+    totaux_caisse = mouvements_caisse.aggregate(
+        entrees=Sum('amount', filter=Q(tx_type=CashTransaction.Type.IN)),
+        sorties=Sum('amount', filter=Q(tx_type=CashTransaction.Type.OUT)),
+    )
+    finance_income_principale = totaux_caisse['entrees'] or 0
+    finance_expense_principale = totaux_caisse['sorties'] or 0
     return {
         'finance_annee': annee,
         'finance_mois': mois,
@@ -1421,6 +1451,12 @@ def _finance_periode_context(request, today):
         'finance_expense': transactions.filter(
             tx_type=CashTransaction.Type.OUT
         ).aggregate(total=Sum('amount'))['total'] or 0,
+        'finance_caisse_principale': caisse,
+        'finance_income_principale': finance_income_principale,
+        'finance_expense_principale': finance_expense_principale,
+        'finance_net_principale': (
+            finance_income_principale - finance_expense_principale
+        ),
     }
 
 
