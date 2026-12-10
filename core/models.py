@@ -911,6 +911,38 @@ class Attendance(models.Model):
         ordering = ['-date']
 
 
+class TrainerCheckIn(models.Model):
+    """Présence quotidienne d'un formateur, validée avant ses cours.
+
+    Le formateur s'identifie avec son nom et son code interne depuis le poste
+    de la direction ou de l'assistant administratif. Une seule présence est
+    gardée par jour : un second passage rappelle l'heure déjà enregistrée.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    trainer = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name='trainer_check_ins',
+        verbose_name=_("Formateur"),
+    )
+    date = models.DateField(
+        _("Date du pointage"), default=timezone.localdate, db_index=True,
+    )
+    checked_in_at = models.DateTimeField(_("Pointé à"), auto_now_add=True)
+
+    class Meta:
+        db_table = 'trainer_check_ins'
+        ordering = ['-date', '-checked_in_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['trainer', 'date'],
+                name='uniq_pointage_formateur_par_jour',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.trainer.display_label} — {self.date:%d/%m/%Y}"  # i18n-exempt: données seules
+
+
 class StudentSessionNote(models.Model):
     """Fiche de cours remplie par l'apprenant après chaque séance.
 

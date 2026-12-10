@@ -6141,3 +6141,60 @@ msgstr "Main cash register · inflows − outflows"
 
 msgid "Total des entrées du mois"
 msgstr "Total inflows for the month"
+
+msgid "Nom complet"
+msgstr "Full name"
+
+msgid "Nom et prénom"
+msgstr "First and last name"
+
+msgid "Identifiant formateur"
+msgstr "Trainer identifier"
+
+msgid "Ex. UA-FRM-0001"
+msgstr "E.g. UA-FRM-0001"
+
+msgid "Votre code interne de formateur."
+msgstr "Your internal trainer code."
+
+msgid "Nom ou identifiant incorrect. Vérifiez auprès de l'administration."
+msgstr "Incorrect name or identifier. Please check with the administration."
+
+msgid "Date du pointage"
+msgstr "Check-in date"
+
+msgid "Pointé à"
+msgstr "Checked in at"
+
+msgid "Présence de %(nom)s validée à %(heure)s. Bon cours !"
+msgstr "Attendance for %(nom)s confirmed at %(heure)s. Have a good class!"
+
+msgid "%(nom)s a déjà pointé aujourd'hui à %(heure)s."
+msgstr "%(nom)s already checked in today at %(heure)s."
+
+msgid "Pointage des formateurs"
+msgstr "Trainer check-in"
+
+msgid "Validez votre présence de formateur avant de commencer votre cours."
+msgstr "Confirm your attendance as a trainer before starting your class."
+
+msgid "Avant de commencer votre cours, validez votre présence."
+msgstr "Before starting your class, confirm your attendance."
+
+msgid "Renseigner ma présence"
+msgstr "Confirm my attendance"
+
+msgid "Saisissez votre nom et votre identifiant de formateur."
+msgstr "Enter your name and trainer identifier."
+
+msgid "Valider ma présence"
+msgstr "Confirm my attendance"
+
+msgid "Présents aujourd'hui"
+msgstr "Present today"
+
+msgid "Aucun formateur pointé pour le moment."
+msgstr "No trainer checked in yet."
+
+msgid "Tel qu'inscrit dans votre fiche."
+msgstr "As registered on your profile."

@@ -16,6 +16,9 @@
 <a href="{% url 'core:dashboard:transaction-create' %}" class="ua-btn ua-btn-ghost">
     {% icon "wallet" %} {% translate "Nouvelle opération" %}
 </a>
+<a href="{% url 'core:dashboard:trainer-checkin' %}" class="ua-btn ua-btn-light">
+    {% icon "user-check" %} {% translate "Pointage des formateurs" %}
+</a>
 {% endblock %}
 {% block hero_aside %}
 <div class="ua-hero-card">

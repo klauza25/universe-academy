@@ -100,6 +100,8 @@ dashboard_urlpatterns = [
     path('super-admin/scholarships/<uuid:app_id>/', views.scholarship_review_detail, name='scholarship-review-detail'),
     path('admin/', views.admin_dashboard, name='admin-dashboard'),
     path('direction/', views.direction_dashboard, name='direction-dashboard'),
+    path('pointage-formateurs/', views_pedagogie.trainer_checkin,
+         name='trainer-checkin'),
 
     # Réglages de l'établissement --------------------------------------------
     path('reglages/parametres-generaux/', views_reglages.parametres_generaux,

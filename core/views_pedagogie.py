@@ -14,17 +14,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
 from . import annee_academique
 from .decorators import business_write_required, role_required
 from .forms import (
     CourseForm, CourseSessionForm, LessonForm, ModuleForm, ResourceFeedbackForm,
-    ResourceForm, TextbookEntryForm,
+    ResourceForm, TextbookEntryForm, TrainerCheckInForm,
 )
 from .models import (
-    Attendance, Conversation, Course, CourseSession, Enrollment, Lesson, Module,
-    Resource, ResourceFeedback, SessionRecord,
+    AccountStatus, Attendance, Conversation, Course, CourseSession, Enrollment,
+    Lesson, Module, Resource, ResourceFeedback, RoleKey, SessionRecord,
+    TrainerCheckIn, User,
 )
 from .utils import log_audit
 
@@ -1167,4 +1168,70 @@ def student_attendance(request):
         'date_from': date_from,
         'date_to': date_to,
         'status_choices': Attendance.Status.choices,
+    })
+
+
+@role_required('DIRECTION', 'ASSISTANT_ADMIN', 'FORMATEUR')
+@require_http_methods(['GET', 'POST'])
+def trainer_checkin(request):
+    """Pointage quotidien des formateurs, ouvert depuis la direction.
+
+    Le poste de la direction ou de l'assistant administratif reste connecté :
+    le formateur saisit lui-même son nom et son code interne, sans avoir besoin
+    de son mot de passe. Le nom et le code sont confrontés au compte actif qui
+    porte le rôle FORMATEUR.
+    """
+    initial = {}
+    if request.user.has_role(RoleKey.FORMATEUR):
+        initial['name'] = request.user.get_full_name()
+    form = TrainerCheckInForm(request.POST or None, initial=initial)
+    if request.method == 'POST' and form.is_valid():
+        formateur = form.cleaned_data['trainer']
+        today = timezone.localdate()
+        pointage, cree = TrainerCheckIn.objects.get_or_create(
+            trainer=formateur, date=today,
+        )
+        heure = timezone.localtime(pointage.checked_in_at).strftime('%H:%M')
+        if cree:
+            log_audit(
+                request, 'TRAINER_CHECK_IN', 'TrainerCheckIn',
+                str(pointage.pk),
+                after={
+                    'trainer': formateur.display_label,
+                    'trainer_id': str(formateur.pk),
+                    'date': today.isoformat(),
+                },
+            )
+            messages.success(
+                request,
+                _("Présence de %(nom)s validée à %(heure)s. Bon cours !") % {
+                    'nom': formateur.display_label, 'heure': heure,
+                },
+            )
+        else:
+            messages.info(
+                request,
+                _("%(nom)s a déjà pointé aujourd'hui à %(heure)s.") % {
+                    'nom': formateur.display_label, 'heure': heure,
+                },
+            )
+        return redirect('core:dashboard:trainer-checkin')
+
+    today = timezone.localdate()
+    peut_voir = (
+        request.user.is_elevated
+        or request.user.has_any_role('DIRECTION', 'ASSISTANT_ADMIN')
+    )
+    pointages = []
+    if peut_voir:
+        pointages = list(
+            TrainerCheckIn.objects.filter(date=today)
+            .select_related('trainer')
+            .order_by('checked_in_at')
+        )
+    return render(request, 'public/trainer_checkin.html', {
+        'form': form,
+        'today': today,
+        'can_view_checkins': peut_voir,
+        'checkins': pointages,
     })

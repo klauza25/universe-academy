@@ -1,3 +1,4 @@
+import unicodedata
 from uuid import uuid4
 
 from django import forms
@@ -1109,6 +1110,77 @@ class CourseSessionForm(forms.ModelForm):
                 'ends_at', _("La date de fin doit suivre la date de début.")
             )
         groupes.applique_la_regle(self)
+        return cleaned
+
+
+def _normaliser_nom(valeur):
+    """Compare les noms sans accents, sans ordre imposé et sans ponctuation."""
+    valeur = unicodedata.normalize('NFKD', valeur or '')
+    valeur = ''.join(c for c in valeur if not unicodedata.combining(c))
+    valeur = ''.join(c if c.isalnum() else ' ' for c in valeur)
+    return ' '.join(valeur.casefold().split())
+
+
+def _meme_nom(saisi, utilisateur):
+    saisie = _normaliser_nom(saisi)
+    if not saisie:
+        return False
+    jetons = set(saisie.split())
+    for candidat in (utilisateur.get_full_name(), utilisateur.display_name):
+        reference = _normaliser_nom(candidat)
+        if not reference:
+            continue
+        attendus = set(reference.split())
+        if jetons == attendus:
+            return True
+        # Un deuxième prénom peut être omis : « Jean Kouassi » suffit pour
+        # « Jean Claude Kouassi », mais un seul mot ne suffit jamais.
+        if len(jetons) >= 2 and jetons.issubset(attendus):
+            return True
+    return False
+
+
+class TrainerCheckInForm(forms.Form):
+    """Pointage d'un formateur : nom lisible et code interne."""
+
+    name = forms.CharField(
+        label=_("Nom complet"),
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': INPUT_CLASS,
+            'placeholder': _('Nom et prénom'),
+            'autocomplete': 'name',
+        }),
+        help_text=_("Tel qu'inscrit dans votre fiche."),
+    )
+    identifier = forms.CharField(
+        label=_("Identifiant formateur"),
+        max_length=20,
+        widget=forms.TextInput(attrs={
+            'class': INPUT_CLASS,
+            'placeholder': _('Ex. UA-FRM-0001'),
+            'autocomplete': 'off',
+            'autocapitalize': 'characters',
+        }),
+        help_text=_("Votre code interne de formateur."),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        nom = cleaned.get('name')
+        identifiant = (cleaned.get('identifier') or '').strip()
+        if not nom or not identifiant:
+            return cleaned
+        formateur = User.objects.filter(
+            internal_code__iexact=identifiant,
+            account_status=AccountStatus.ACTIVE,
+            roles__key=RoleKey.FORMATEUR,
+        ).distinct().first()
+        if formateur is None or not _meme_nom(nom, formateur):
+            raise forms.ValidationError(_(
+                "Nom ou identifiant incorrect. Vérifiez auprès de l'administration."
+            ))
+        cleaned['trainer'] = formateur
         return cleaned
 
 

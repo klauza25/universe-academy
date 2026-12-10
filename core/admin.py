@@ -7,7 +7,7 @@ from .models import (
     User, Role, Permission, UserRole, RolePermission,
     AccessRequest, Course, CourseSession, Enrollment, AcademicYear,
     PasswordResetRequest,
-    Attendance, Payment, Expense,
+    Attendance, Payment, Expense, TrainerCheckIn,
     ScholarshipApplication, ScholarshipDocument, Destination,
     AccessEvent, Notification, AuditLog, Certificate, ResourceFeedback,
     CashAccount, CashClosure, CashTransaction, TransactionCategory,
@@ -247,6 +247,18 @@ class AttendanceAdmin(ConsultationSeule):
     list_filter = ('status',)
     search_fields = ('enrollment__student__last_name',)
     ordering = ('-date',)
+
+
+@admin.register(TrainerCheckIn)
+class TrainerCheckInAdmin(ConsultationSeule):
+    list_display = ('trainer', 'date', 'checked_in_at')
+    list_filter = ('date',)
+    search_fields = (
+        'trainer__first_name', 'trainer__last_name',
+        'trainer__internal_code',
+    )
+    ordering = ('-date', '-checked_in_at')
+    list_select_related = ('trainer',)
 
 
 @admin.register(Expense)

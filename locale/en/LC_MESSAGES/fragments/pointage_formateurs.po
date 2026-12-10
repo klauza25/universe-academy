@@ -1,0 +1,73 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# core/forms.py
+msgid "Nom complet"
+msgstr "Full name"
+
+msgid "Nom et prénom"
+msgstr "First and last name"
+
+msgid "Tel qu'inscrit dans votre fiche."
+msgstr "As registered on your profile."
+
+msgid "Identifiant formateur"
+msgstr "Trainer identifier"
+
+msgid "Ex. UA-FRM-0001"
+msgstr "E.g. UA-FRM-0001"
+
+msgid "Votre code interne de formateur."
+msgstr "Your internal trainer code."
+
+msgid "Nom ou identifiant incorrect. Vérifiez auprès de l'administration."
+msgstr "Incorrect name or identifier. Please check with the administration."
+
+# core/models.py
+msgid "Date du pointage"
+msgstr "Check-in date"
+
+msgid "Pointé à"
+msgstr "Checked in at"
+
+msgid "Pointage formateur"
+msgstr "Trainer check-in"
+
+msgid "Pointages formateurs"
+msgstr "Trainer check-ins"
+
+# core/views_pedagogie.py
+msgid "Présence de %(nom)s validée à %(heure)s. Bon cours !"
+msgstr "Attendance for %(nom)s confirmed at %(heure)s. Have a good class!"
+
+msgid "%(nom)s a déjà pointé aujourd'hui à %(heure)s."
+msgstr "%(nom)s already checked in today at %(heure)s."
+
+# templates/public/trainer_checkin.html
+msgid "Pointage des formateurs"
+msgstr "Trainer check-in"
+
+msgid "Validez votre présence de formateur avant de commencer votre cours."
+msgstr "Confirm your attendance as a trainer before starting your class."
+
+msgid "Avant de commencer votre cours, validez votre présence."
+msgstr "Before starting your class, confirm your attendance."
+
+msgid "Renseigner ma présence"
+msgstr "Confirm my attendance"
+
+msgid "Saisissez votre nom et votre identifiant de formateur."
+msgstr "Enter your name and trainer identifier."
+
+msgid "Valider ma présence"
+msgstr "Confirm my attendance"
+
+msgid "Présents aujourd'hui"
+msgstr "Present today"
+
+msgid "Aucun formateur pointé pour le moment."
+msgstr "No trainer checked in yet."

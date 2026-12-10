@@ -41,6 +41,7 @@
 {% if can_take_attendance %}
 <a href="{% url 'core:dashboard:attendance-take' %}" class="ua-btn ua-btn-primary">{% icon "clipboard" %} {% translate "Pointer les présences" %}</a>
 {% endif %}
+<a href="{% url 'core:dashboard:trainer-checkin' %}" class="ua-btn ua-btn-light">{% icon "user-check" %} {% translate "Pointage des formateurs" %}</a>
 {% endblock %}
 {% block hero_aside %}
 <div class="ua-hero-card">
