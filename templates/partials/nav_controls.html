@@ -1,0 +1,20 @@
+{% load ui i18n %}
+<div class="ua-nav-fabs" aria-label="{% translate 'Navigation' %}">
+    <button type="button"
+            class="ua-back-btn"
+            data-ua-back
+            data-fallback="{% if request.user.is_authenticated %}{% url 'core:dashboard:dashboard-router' %}{% else %}{% url 'core:home' %}{% endif %}"
+            title="{% translate 'Revenir en arrière' %}"
+            aria-label="{% translate 'Revenir en arrière' %}">
+        {% icon "arrow-left" %}
+        <span>{% translate "Retour" %}</span>
+    </button>
+    <button type="button"
+            class="ua-refresh-btn"
+            data-ua-refresh
+            title="{% translate 'Actualiser' %}"
+            aria-label="{% translate 'Actualiser' %}">
+        {% icon "refresh-cw" %}
+        <span>{% translate "Actualiser" %}</span>
+    </button>
+</div>

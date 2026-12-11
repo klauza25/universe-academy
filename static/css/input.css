@@ -430,6 +430,53 @@ html {
     transform: translateY(-1px);
 }
 
+/* Commandes flottantes des pages publiques : retour et actualisation.
+   Elles n'apparaissent que dans l'application installée, où le navigateur
+   ne fournit plus sa barre d'adresse ni son bouton de rechargement. */
+.ua-nav-fabs {
+    position: fixed;
+    left: 16px;
+    bottom: calc(var(--ua-back-bottom, 16px) + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    transition: bottom 0.2s ease;
+}
+
+.ua-back-btn,
+.ua-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ua-surface);
+    color: var(--ua-ink);
+    box-shadow: 0 14px 34px var(--ua-shadow-ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.ua-back-btn:hover,
+.ua-refresh-btn:hover {
+    color: var(--ua-brand);
+    transform: translateY(-1px);
+}
+
+@media (display-mode: standalone) {
+    .ua-nav-fabs {
+        display: flex;
+    }
+}
+
+html[data-pwa="on"] .ua-nav-fabs {
+    display: flex;
+}
+
 .ua-dot {
     position: absolute;
     top: 9px;

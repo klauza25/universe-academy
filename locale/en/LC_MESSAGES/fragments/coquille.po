@@ -49,6 +49,12 @@ msgstr "Administration"
 msgid "Site public"
 msgstr "Public site"
 
+msgid "Revenir en arrière"
+msgstr "Go back"
+
+msgid "Actualiser"
+msgstr "Refresh"
+
 msgid "Admin Django"
 msgstr "Django admin"
 

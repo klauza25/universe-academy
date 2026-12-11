@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% load static ui i18n %}
 
+{% block retour_global %}{% endblock %}
+
 {% block body %}
 {% translate "Mon espace" as mon_espace %}
 {% translate "Navigation" as nav_label %}
@@ -52,6 +54,17 @@
 
     <div class="ua-main">
         <header class="ua-topbar">
+            <button type="button" class="ua-icon-btn" data-ua-back
+                    data-fallback="{% url 'core:dashboard:dashboard-router' %}"
+                    title="{% translate 'Revenir en arrière' %}"
+                    aria-label="{% translate 'Revenir en arrière' %}">
+                {% icon "arrow-left" %}
+            </button>
+            <button type="button" class="ua-icon-btn" data-ua-refresh
+                    title="{% translate 'Actualiser' %}"
+                    aria-label="{% translate 'Actualiser' %}">
+                {% icon "refresh-cw" %}
+            </button>
             <button class="ua-icon-btn ua-burger" type="button" onclick="uaToggleSidebar()" aria-label="{% translate 'Ouvrir le menu' %}">
                 {% icon "menu" %}
             </button>

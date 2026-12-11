@@ -144,7 +144,7 @@ class ThemeSombreTest(BusinessTestBase):
 
     def test_la_feuille_compilee_est_versionnee_pour_le_cache(self):
         page = self.client.get(reverse('core:home'))
-        self.assertContains(page, 'css/output.css?v=20261126-theme-mobile')
+        self.assertContains(page, 'css/output.css?v=20261211-nav')
 
     def test_le_bouton_de_theme_reste_visible_sur_mobile(self):
         page = self.client_for(self.direction).get(

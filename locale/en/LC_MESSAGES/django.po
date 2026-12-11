@@ -6198,3 +6198,9 @@ msgstr "No trainer checked in yet."
 
 msgid "Tel qu'inscrit dans votre fiche."
 msgstr "As registered on your profile."
+
+msgid "Revenir en arrière"
+msgstr "Go back"
+
+msgid "Actualiser"
+msgstr "Refresh"

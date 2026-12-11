@@ -72,7 +72,7 @@
     </script>
 
     <!-- Tailwind CSS compilé -->
-    <link href="{% static 'css/output.css' %}?v=20261126-theme-mobile" rel="stylesheet">
+    <link href="{% static 'css/output.css' %}?v=20261211-nav" rel="stylesheet">
 
     <style><!--
         /* Police globale */
@@ -195,6 +195,12 @@
     </div>
     <noscript><style><!-- .ua-global-loading { display: none; } --></style></noscript>
 
+    {% block retour_global %}
+    {% if request.resolver_match.namespace != 'dashboard' and request.resolver_match.url_name != 'home' %}
+    {% include 'partials/nav_controls.html' %}
+    {% endif %}
+    {% endblock %}
+
     {% block body %}{% endblock %}
 
     <aside id="cookie-consent"
@@ -228,5 +234,6 @@
     <script src="{% static 'js/global-loading.js' %}" defer></script>
     <script src="{% static 'js/cookie-consent.js' %}" defer></script>
     <script src="{% static 'js/pwa-install.js' %}" defer></script>
+    <script src="{% static 'js/back-navigation.js' %}?v=20261211-nav" defer></script>
 </body>
 </html>
