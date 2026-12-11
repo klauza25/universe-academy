@@ -46,7 +46,7 @@ from .decorators import (
 )
 from .utils import (
     doublon_importe, enrollments_waiting_validation, log_audit,
-    notifier_changement_statut_bourse,
+    notifier_changement_statut_bourse, rapprocher_comptes,
     outstanding_receivables,
     salaire_formateur as calculer_salaire_formateur,
     salaires_formateurs as calculer_salaires_formateurs,
@@ -1075,8 +1075,17 @@ def access_requests_list(request):
     # La liste et le menu de décision suivent le périmètre de chaque rôle.
     attribuables = roles_attribuables(request.user)
 
+    doublons = {}
+    for demande in requests_qs.filter(
+        status=AccessRequest.Status.PENDING, requested_role=RoleKey.ETUDIANT
+    ):
+        importe = doublon_importe(demande.user)
+        if importe:
+            doublons[demande.user_id] = importe
+
     return render(request, 'dashboard/super_admin/access_requests.html', {
         'requests': requests_qs,
+        'doublons': doublons,
         'role_choices': [
             choix for choix in REQUESTABLE_ROLE_CHOICES if choix[0] in attribuables
         ],
@@ -1150,23 +1159,27 @@ def access_request_review(request, request_id):
 
         # Un élève peut déjà exister sous un compte importé du classeur, porteur
         # des encaissements. Approuver son nouveau compte créerait une inscription
-        # vide et le tableau de bord afficherait « payé 0 » : on exige d'abord le
-        # rapprochement des deux comptes par le secrétariat.
+        # vide et le tableau de bord afficherait « payé 0 » : l'approbateur doit
+        # cocher le rapprochement, qui transfère les paiements dans ce compte.
+        doublon = None
+        rapprocher = False
         if role_key == RoleKey.ETUDIANT:
             doublon = doublon_importe(ar.user)
-            if doublon:
+            rapprocher = bool(doublon and approval_form.cleaned_data['rapprocher'])
+            if doublon and not rapprocher:
                 messages.error(
                     request,
-                    _("Un compte importé au même nom existe déjà avec des paiements (%(email)s). Rapprochez les deux comptes au secrétariat avant d'approuver.")
+                    _("Un compte importé au même nom existe déjà avec des paiements (%(email)s). Cochez « Rapprocher le compte importé » avant d'approuver, ou rapprochez les deux comptes au secrétariat.")
                     % {'email': doublon.email},
                 )
                 return redirect('core:dashboard:access-requests')
 
         # Un compte étudiant est nécessairement inscrit : le groupe est donc
-        # exigé à la validation, sauf si l'étudiant a déjà une inscription.
+        # exigé à la validation, sauf si l'étudiant a déjà une inscription
+        # (le rapprochement en apporte une depuis le compte importé).
         already_enrolled = ar.user.enrollments.exclude(
             status=Enrollment.Status.CANCELLED
-        ).exists()
+        ).exists() or rapprocher
         if role_key == RoleKey.ETUDIANT and group is None and not already_enrolled:
             messages.error(
                 request,
@@ -1182,6 +1195,36 @@ def access_request_review(request, request_id):
 
         role = get_object_or_404(Role, key=role_key)
         with transaction.atomic():
+            if doublon and rapprocher:
+                avant_importe = {
+                    'email': doublon.email,
+                    'account_status': doublon.account_status,
+                }
+                resume = rapprocher_comptes(ar.user, doublon)
+                log_audit(
+                    request, 'ACCOUNT_RECONCILE', 'User', str(doublon.id),
+                    before=avant_importe,
+                    after={
+                        'email': doublon.email,
+                        'account_status': AccountStatus.DISABLED,
+                        'compte_reel': str(ar.user.id),
+                        **resume,
+                    },
+                )
+                messages.success(
+                    request,
+                    _("Compte importé %(email)s rapproché : %(inscriptions)d inscription(s) et %(paiements)d paiement(s) (%(montant)d FCFA) transférés.")
+                    % {
+                        'email': doublon.email,
+                        'inscriptions': (
+                            resume['inscriptions_transferees']
+                            + resume['inscriptions_annulees']
+                        ),
+                        'paiements': resume['paiements'],
+                        'montant': resume['montant'],
+                    },
+                )
+
             ar.status = AccessRequest.Status.APPROVED
             ar.assigned_role = role_key
             ar.user.account_status = AccountStatus.ACTIVE

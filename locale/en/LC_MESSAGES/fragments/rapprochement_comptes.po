@@ -1,0 +1,40 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# core/forms.py — AccessApprovalForm
+msgid "Rapprocher le compte importé"
+msgstr "Reconcile the imported account"
+
+# core/views.py — garde-fou à l'approbation
+msgid ""
+"Un compte importé au même nom existe déjà avec des paiements (%(email)s). "
+"Cochez « Rapprocher le compte importé » avant d'approuver, ou rapprochez les "
+"deux comptes au secrétariat."
+msgstr ""
+"An imported account with the same name already has payments (%(email)s). "
+"Tick “Reconcile the imported account” before approving, or reconcile both "
+"accounts at the front desk."
+
+# core/views.py — confirmation du rapprochement
+msgid ""
+"Compte importé %(email)s rapproché : %(inscriptions)d inscription(s) et "
+"%(paiements)d paiement(s) (%(montant)d FCFA) transférés."
+msgstr ""
+"Imported account %(email)s reconciled: %(inscriptions)d enrollment(s) and "
+"%(paiements)d payment(s) (%(montant)d FCFA) transferred."
+
+# core/utils.py — note laissée sur l'inscription annulée
+msgid "Paiements transférés vers le compte %(email)s le %(date)s."
+msgstr "Payments transferred to account %(email)s on %(date)s."
+
+# templates/dashboard/super_admin/access_requests.html
+msgid ""
+"Rapprocher le compte importé %(email)s : transférer ses inscriptions et ses "
+"paiements vers ce compte avant d'approuver."
+msgstr ""
+"Reconcile the imported account %(email)s: transfer its enrollments and "
+"payments to this account before approving."

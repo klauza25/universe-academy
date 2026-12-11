@@ -69,6 +69,56 @@ def doublon_pour_nom(prenom, nom, *, exclure=None):
     return None
 
 
+def rapprocher_comptes(compte_reel, compte_importe):
+    """Transfère les inscriptions et les paiements du compte importé.
+
+    Appelé depuis l'approbation d'une demande, avec le consentement explicite
+    de l'approbateur. Aucune écriture n'est supprimée : une inscription déjà
+    présente sur le compte réel reçoit les paiements de l'inscription doublon,
+    qui est annulée pour conserver l'historique. Le compte importé est désactivé.
+    """
+    resume = {
+        'inscriptions_transferees': 0,
+        'inscriptions_annulees': 0,
+        'paiements': 0,
+        'montant': 0,
+    }
+    for inscription in list(compte_importe.enrollments.all()):
+        paiements = list(inscription.payments.all())
+        cible = compte_reel.enrollments.filter(
+            session_id=inscription.session_id
+        ).exclude(pk=inscription.pk).first()
+        if cible:
+            for paiement in paiements:
+                paiement.enrollment = cible
+                paiement.save(update_fields=['enrollment'])
+            inscription.status = Enrollment.Status.CANCELLED
+            note = _("Paiements transférés vers le compte %(email)s le %(date)s.")
+            texte = note % {
+                'email': compte_reel.email,
+                'date': timezone.localdate().isoformat(),
+            }
+            inscription.notes = '\n'.join(
+                partie for partie in (inscription.notes, texte) if partie
+            )
+            inscription.save(update_fields=['status', 'notes', 'updated_at'])
+            resume['inscriptions_annulees'] += 1
+        else:
+            inscription.student = compte_reel
+            inscription.save(update_fields=['student', 'updated_at'])
+            resume['inscriptions_transferees'] += 1
+        resume['paiements'] += len(paiements)
+        resume['montant'] += sum(
+            paiement.amount for paiement in paiements
+            if paiement.status == Payment.Status.COMPLETED
+        )
+
+    compte_importe.account_status = AccountStatus.DISABLED
+    compte_importe.disabled_at = timezone.now()
+    compte_importe.save(update_fields=['account_status', 'disabled_at'])
+    return resume
+
+
 def compte_reel_a_paiements(prenom, nom):
     """Compte ouvert par l'élève lui-même, déjà porteur d'encaissements.
 

@@ -1,5 +1,5 @@
 {% extends "dashboard/base_dashboard.html" %}
-{% load ui i18n %}
+{% load ui i18n core_tags %}
 
 {% block title %}{% translate "Demandes d'accès" %} — {{ plateforme.nom }}{% endblock %}
 
@@ -116,6 +116,16 @@
                                     <option value="{{ group.id }}">{{ group.course.title }} — {{ group.starts_at|date:"d/m/Y" }}</option>
                                     {% endfor %}
                                 </select>
+                                {% with importe=doublons|get_item:ar.user_id %}
+                                {% if importe %}
+                                <label class="flex w-full items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                                    <input type="checkbox" name="rapprocher" value="1" class="mt-0.5">
+                                    <span>
+                                        {% blocktrans with email=importe.email %}Rapprocher le compte importé {{ email }} : transférer ses inscriptions et ses paiements vers ce compte avant d'approuver.{% endblocktrans %}
+                                    </span>
+                                </label>
+                                {% endif %}
+                                {% endwith %}
                                 <button name="decision" value="approve"
                                         class="ua-btn ua-btn-sm" style="background:#e6f8ef;color:#15803d;">
                                     {% icon "check-circle" %} {% translate "Approuver" %}

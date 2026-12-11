@@ -224,6 +224,11 @@ class AccessApprovalForm(forms.Form):
         empty_label=_("-- Choisir un groupe --"),
         widget=forms.Select(attrs={'class': 'w-full p-2 border rounded'}),
     )
+    rapprocher = forms.BooleanField(
+        label=_("Rapprocher le compte importé"),
+        required=False,
+        widget=forms.CheckboxInput(attrs={'class': 'mt-1'}),
+    )
 
 
 class UserEditForm(forms.ModelForm):

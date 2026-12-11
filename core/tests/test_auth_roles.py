@@ -164,10 +164,12 @@ class AccessApprovalTests(BusinessTestBase):
         )
 
     def approve(self, role_key, note='Dossier conforme', *, session=None,
-                with_session=True, access_request=None):
+                with_session=True, access_request=None, rapprocher=False):
         payload = {'decision': 'approve', 'role_key': role_key, 'note': note}
         if with_session:
             payload['session'] = (session or self.session).pk
+        if rapprocher:
+            payload['rapprocher'] = '1'
         target = access_request or self.access_request
         return self.client_for(self.super_admin).post(
             reverse('core:dashboard:access-request-review', args=[target.id]),
@@ -420,6 +422,72 @@ class AccessApprovalTests(BusinessTestBase):
         self.access_request.refresh_from_db()
         self.assertEqual(self.access_request.status, AccessRequest.Status.APPROVED)
         self.assertEqual(Enrollment.objects.filter(student=self.pending).count(), 1)
+
+    def test_approval_reconciles_the_paid_imported_account(self):
+        """La case proposée transfère les paiements avant d'approuver."""
+        self.access_request.requested_role = RoleKey.ETUDIANT
+        self.access_request.save(update_fields=['requested_role'])
+        doublon = User.objects.create_user(
+            email='postulant-1@sans-adresse.local', password='x',
+            first_name='Postulant', last_name='Test',
+            account_status=AccountStatus.ACTIVE,
+        )
+        dossier = Enrollment.objects.create(
+            student=doublon, session=self.session, net_amount=180000,
+        )
+        Payment.objects.create(
+            enrollment=dossier, amount=30000, method=Payment.Method.CASH,
+            status=Payment.Status.COMPLETED,
+        )
+
+        page = self.client_for(self.super_admin).get(
+            reverse('core:dashboard:access-requests'))
+        self.assertContains(page, 'name="rapprocher"')
+        self.assertContains(page, doublon.email)
+
+        self.approve(RoleKey.ETUDIANT, rapprocher=True)
+        self.access_request.refresh_from_db()
+        self.pending.refresh_from_db()
+        dossier.refresh_from_db()
+        doublon.refresh_from_db()
+
+        self.assertEqual(self.access_request.status, AccessRequest.Status.APPROVED)
+        self.assertEqual(self.pending.account_status, AccountStatus.ACTIVE)
+        self.assertEqual(dossier.student_id, self.pending.id)
+        self.assertEqual(dossier.payments.count(), 1)
+        self.assertEqual(doublon.account_status, AccountStatus.DISABLED)
+        self.assert_audited('ACCOUNT_RECONCILE', doublon.id)
+
+    def test_reconciliation_moves_payments_to_an_existing_enrollment(self):
+        """Un doublon d'inscription est annulé, jamais supprimé."""
+        self.access_request.requested_role = RoleKey.ETUDIANT
+        self.access_request.save(update_fields=['requested_role'])
+        doublon = User.objects.create_user(
+            email='postulant-1@sans-adresse.local', password='x',
+            first_name='Postulant', last_name='Test',
+            account_status=AccountStatus.ACTIVE,
+        )
+        dossier = Enrollment.objects.create(
+            student=doublon, session=self.session, net_amount=180000,
+        )
+        Payment.objects.create(
+            enrollment=dossier, amount=30000, method=Payment.Method.CASH,
+            status=Payment.Status.COMPLETED,
+        )
+        Enrollment.objects.create(
+            student=self.pending, session=self.session, net_amount=180000,
+        )
+
+        self.approve(RoleKey.ETUDIANT, rapprocher=True)
+        dossier.refresh_from_db()
+
+        self.assertEqual(
+            Enrollment.objects.filter(student=self.pending).count(), 1)
+        self.assertEqual(
+            Enrollment.objects.get(student=self.pending).payments.count(), 1)
+        self.assertEqual(dossier.status, Enrollment.Status.CANCELLED)
+        self.assertEqual(dossier.payments.count(), 0)
+        self.assertIn('Paiements transférés', dossier.notes)
 
     def test_non_student_approval_ignores_the_group_field(self):
         self.approve(RoleKey.FORMATEUR)
