@@ -5,15 +5,44 @@
     var rafraichissements = document.querySelectorAll('[data-ua-refresh]');
     if (!boutons.length && !rafraichissements.length) return;
 
+    // En application installée, `document.referrer` est souvent vide : on garde
+    // nous-mêmes la pile des pages internes visitées dans la session.
+    var CLE_HISTORIQUE = 'ua-nav-historique';
+
+    function pile() {
+        try {
+            var valeur = JSON.parse(sessionStorage.getItem(CLE_HISTORIQUE) || '[]');
+            return Array.isArray(valeur) ? valeur : [];
+        } catch (erreur) {
+            return [];
+        }
+    }
+
+    function enregistrer(historique) {
+        try {
+            sessionStorage.setItem(
+                CLE_HISTORIQUE, JSON.stringify(historique.slice(-20)));
+        } catch (erreur) { /* stockage indisponible : retour par repli */ }
+    }
+
+    var courant = window.location.href;
+    var historique = pile();
+    if (historique[historique.length - 1] !== courant) {
+        historique.push(courant);
+        enregistrer(historique);
+    }
+
     function applicationInstallee() {
         return window.matchMedia('(display-mode: standalone)').matches
             || window.navigator.standalone === true;
     }
 
-    function provenanceInterne() {
-        if (!document.referrer) return false;
+    function precedentInterne() {
+        var passe = pile();
+        var precedent = passe.length > 1 ? passe[passe.length - 2] : null;
+        if (!precedent || precedent === window.location.href) return false;
         try {
-            return new URL(document.referrer).origin === window.location.origin;
+            return new URL(precedent).origin === window.location.origin;
         } catch (erreur) {
             return false;
         }
@@ -23,10 +52,9 @@
         evenement.preventDefault();
         var bouton = evenement.currentTarget;
 
-        // Dans l'application installée, l'historique ne montre pas de barre
-        // de navigation : on utilise celui du navigateur quand il reste dans
-        // le site, sinon on rejoint l'espace de repli.
-        if (window.history.length > 1 && provenanceInterne()) {
+        // L'historique du navigateur reste le plus naturel quand une page
+        // interne précède celle-ci ; sinon on rejoint l'espace de repli.
+        if (window.history.length > 1 && precedentInterne()) {
             window.history.back();
             return;
         }
@@ -37,8 +65,8 @@
 
     function rafraichir(evenement) {
         evenement.preventDefault();
-        // Le service worker ne met pas les pages en cache : un rechargement
-        // normal récupère bien la liste la plus récente côté serveur.
+        // Le service worker n'intercepte aucune requête : un rechargement
+        // normal récupère bien la page la plus récente côté serveur.
         window.location.reload();
     }
 

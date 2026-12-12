@@ -32,7 +32,8 @@ class BackNavigationTests(BusinessTestBase):
             f'data-fallback="{reverse("core:dashboard:dashboard-router")}"',
         )
 
-    def test_l_accueil_ne_montre_pas_de_bouton_retour(self):
+    def test_l_accueil_de_l_application_propose_aussi_les_commandes(self):
         page = self.client.get(reverse('core:home'))
-        self.assertNotContains(page, 'ua-back-btn')
-        self.assertNotContains(page, 'ua-refresh-btn')
+        self.assertContains(page, 'ua-back-btn')
+        self.assertContains(page, 'ua-refresh-btn')
+        self.assertContains(page, f'data-fallback="{reverse("core:home")}"')
