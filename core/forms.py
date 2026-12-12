@@ -38,6 +38,31 @@ FILE_CLASS = (
 )
 
 
+class PlaceholderMixin:
+    """Affiche le libellé du champ comme indication dans les champs textuels.
+
+    Les champs à choix, cases à cocher et fichiers n'ont pas de placeholder
+    utile : ils gardent leur étiquette et leurs options habituelles.
+    """
+
+    SANS_PLACEHOLDER = (
+        forms.CheckboxInput, forms.RadioSelect, forms.Select,
+        forms.SelectMultiple, forms.FileInput, forms.ClearableFileInput,
+        forms.HiddenInput,
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for champ in self.fields.values():
+            widget = champ.widget
+            if isinstance(widget, self.SANS_PLACEHOLDER):
+                continue
+            if widget.attrs.get('placeholder'):
+                continue
+            if champ.label:
+                widget.attrs['placeholder'] = champ.label
+
+
 def enrollable_sessions():
     """Groupes ouverts à l'inscription (planifiés ou en cours)."""
     return CourseSession.objects.filter(
@@ -64,7 +89,7 @@ def requested_course_field():
     )
 
 
-class LoginForm(forms.Form):
+class LoginForm(PlaceholderMixin, forms.Form):
     identifier = forms.CharField(
         label=_("Identifiant"),
         widget=forms.TextInput(attrs={
@@ -81,7 +106,7 @@ class LoginForm(forms.Form):
     )
 
 
-class PublicHoneypotModelForm(forms.ModelForm):
+class PublicHoneypotModelForm(PlaceholderMixin, forms.ModelForm):
     website = forms.CharField(
         label=_("Laissez ce champ vide"),
         required=False,
@@ -156,7 +181,7 @@ class RegisterForm(PublicHoneypotModelForm):
         return cleaned
 
 
-class UserCreateForm(forms.ModelForm):
+class UserCreateForm(PlaceholderMixin, forms.ModelForm):
     role = forms.ChoiceField(
         choices=[('', _('-- Choisir un rôle --'))] + [
             (key, label) for key, label in RoleKey.choices
@@ -214,7 +239,7 @@ class UserCreateForm(forms.ModelForm):
         return cleaned
 
 
-class AccessApprovalForm(forms.Form):
+class AccessApprovalForm(PlaceholderMixin, forms.Form):
     """Groupe choisi lors de la validation d'une demande d'accès."""
 
     session = forms.ModelChoiceField(
@@ -231,7 +256,7 @@ class AccessApprovalForm(forms.Form):
     )
 
 
-class UserEditForm(forms.ModelForm):
+class UserEditForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'email', 'phone',
@@ -285,7 +310,7 @@ class ScholarshipApplicationForm(PublicHoneypotModelForm):
         self.fields['destination'].queryset = Destination.objects.filter(active=True)
 
 
-class ScholarshipDocumentForm(forms.Form):
+class ScholarshipDocumentForm(PlaceholderMixin, forms.Form):
     identity_doc = forms.FileField(
         label=_("Pièce d'identité"),
         validators=[FileExtensionValidator(['pdf', 'jpg', 'jpeg', 'png'])],
@@ -325,7 +350,7 @@ class ScholarshipDocumentForm(forms.Form):
     )
 
 
-class AccessEventForm(forms.ModelForm):
+class AccessEventForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = AccessEvent
         fields = ['person', 'visitor_label', 'event_type', 'reason']
@@ -348,7 +373,7 @@ class AccessEventForm(forms.ModelForm):
 # ===========================================================================
 
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'display_name', 'phone', 'address']
@@ -366,7 +391,7 @@ class ProfileForm(forms.ModelForm):
         }
 
 
-class AvatarForm(forms.Form):
+class AvatarForm(PlaceholderMixin, forms.Form):
     avatar = forms.ImageField(
         label=_("Photo de profil"),
         widget=forms.ClearableFileInput(attrs={'class': FILE_CLASS, 'accept': 'image/*'}),
@@ -379,7 +404,7 @@ class AvatarForm(forms.Form):
         return image
 
 
-class AccessRequestCompletionForm(forms.ModelForm):
+class AccessRequestCompletionForm(PlaceholderMixin, forms.ModelForm):
     """Complète le profil et le rôle demandé d'un compte en attente."""
 
     requested_role = forms.ChoiceField(
@@ -418,7 +443,7 @@ class AccessRequestCompletionForm(forms.ModelForm):
         return cleaned
 
 
-class EmailChangeForm(forms.Form):
+class EmailChangeForm(PlaceholderMixin, forms.Form):
     new_email = forms.EmailField(
         label=_("Nouvelle adresse e-mail"),
         widget=forms.EmailInput(attrs={'class': INPUT_CLASS}),
@@ -452,7 +477,7 @@ class EmailChangeForm(forms.Form):
         return password
 
 
-class PasswordChangeForm(forms.Form):
+class PasswordChangeForm(PlaceholderMixin, forms.Form):
     """Changement du mot de passe par la personne elle-même.
 
     Le mot de passe actuel n'est exigé que lorsque le compte en possède un :
@@ -514,7 +539,7 @@ class PasswordChangeForm(forms.Form):
 # ===========================================================================
 
 
-class VisitForm(forms.ModelForm):
+class VisitForm(PlaceholderMixin, forms.ModelForm):
     first_name = forms.CharField(label=_("Prénom"), max_length=100,
                                  widget=forms.TextInput(attrs={'class': INPUT_CLASS}))
     last_name = forms.CharField(label=_("Nom"), max_length=100,
@@ -604,7 +629,7 @@ class VisitForm(forms.ModelForm):
         return visit
 
 
-class VisitReasonForm(forms.ModelForm):
+class VisitReasonForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = VisitReason
         fields = ['label', 'order', 'active']
@@ -614,7 +639,7 @@ class VisitReasonForm(forms.ModelForm):
         }
 
 
-class ProspectForm(forms.ModelForm):
+class ProspectForm(PlaceholderMixin, forms.ModelForm):
     first_name = forms.CharField(label=_("Prénom"), max_length=100,
                                  widget=forms.TextInput(attrs={'class': INPUT_CLASS}))
     last_name = forms.CharField(label=_("Nom"), max_length=100,
@@ -692,7 +717,7 @@ class ProspectForm(forms.ModelForm):
         return prospect
 
 
-class ProspectFollowUpForm(forms.ModelForm):
+class ProspectFollowUpForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = ProspectFollowUp
         fields = [
@@ -726,7 +751,7 @@ class ProspectFollowUpForm(forms.ModelForm):
 # ===========================================================================
 
 
-class StudentForm(forms.ModelForm):
+class StudentForm(PlaceholderMixin, forms.ModelForm):
     password = forms.CharField(
         label=_("Mot de passe initial"), required=False,
         help_text=_("Laisser vide pour créer un compte sans mot de passe (invitation)."),
@@ -768,7 +793,7 @@ class StudentForm(forms.ModelForm):
         return password
 
 
-class StudentEditForm(forms.ModelForm):
+class StudentEditForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = User
         fields = ['first_name', 'last_name', 'phone', 'address', 'birth_date']
@@ -786,7 +811,7 @@ class StudentEditForm(forms.ModelForm):
         self.fields['birth_date'].input_formats = ['%Y-%m-%d']
 
 
-class StudentGroupForm(forms.Form):
+class StudentGroupForm(PlaceholderMixin, forms.Form):
     """Ajout rapide d'un étudiant à un groupe depuis sa fiche."""
 
     session = forms.ModelChoiceField(
@@ -803,7 +828,7 @@ class StudentGroupForm(forms.Form):
         self.fields['session'].queryset = groupes.distinct()
 
 
-class EnrollmentForm(forms.ModelForm):
+class EnrollmentForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = Enrollment
         fields = [
@@ -858,7 +883,7 @@ class EnrollmentForm(forms.ModelForm):
         return enrollment
 
 
-class NewEnrollmentForm(forms.Form):
+class NewEnrollmentForm(PlaceholderMixin, forms.Form):
     """Inscription créée en même temps que le compte étudiant."""
 
     session = forms.ModelChoiceField(
@@ -944,7 +969,7 @@ class NewEnrollmentForm(forms.Form):
         )
 
 
-class StudentDocumentForm(forms.ModelForm):
+class StudentDocumentForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = StudentDocument
         fields = ['doc_type', 'file']
@@ -959,7 +984,7 @@ class StudentDocumentForm(forms.ModelForm):
 # ===========================================================================
 
 
-class CourseForm(forms.ModelForm):
+class CourseForm(PlaceholderMixin, forms.ModelForm):
     duration_months = forms.IntegerField(
         label=_("Durée en mois"),
         min_value=1,
@@ -998,7 +1023,7 @@ class CourseForm(forms.ModelForm):
         }
 
 
-class ModuleForm(forms.ModelForm):
+class ModuleForm(PlaceholderMixin, forms.ModelForm):
     """Module d'une formation, rangé automatiquement à la suite des autres.
 
     L'ordre et les heures ne sont plus demandés : le modèle les conserve pour
@@ -1030,7 +1055,7 @@ class ModuleForm(forms.ModelForm):
         return donnees
 
 
-class LessonForm(forms.ModelForm):
+class LessonForm(PlaceholderMixin, forms.ModelForm):
     """Leçon d'un module, rangée automatiquement dans ce module."""
 
     class Meta:
@@ -1057,7 +1082,7 @@ class LessonForm(forms.ModelForm):
         return donnees
 
 
-class CourseSessionForm(forms.ModelForm):
+class CourseSessionForm(PlaceholderMixin, forms.ModelForm):
     """Groupe de formation : période, capacité et formateurs affectés."""
 
     class Meta:
@@ -1145,7 +1170,7 @@ def _meme_nom(saisi, utilisateur):
     return False
 
 
-class TrainerCheckInForm(forms.Form):
+class TrainerCheckInForm(PlaceholderMixin, forms.Form):
     """Pointage d'un formateur : nom lisible et code interne."""
 
     name = forms.CharField(
@@ -1189,7 +1214,7 @@ class TrainerCheckInForm(forms.Form):
         return cleaned
 
 
-class TextbookEntryForm(forms.ModelForm):
+class TextbookEntryForm(PlaceholderMixin, forms.ModelForm):
     """Ligne du cahier de texte : les colonnes de la fiche papier du formateur."""
 
     class Meta:
@@ -1256,7 +1281,7 @@ class TextbookEntryForm(forms.ModelForm):
         return cleaned
 
 
-class ResourceForm(forms.ModelForm):
+class ResourceForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = Resource
         fields = [
@@ -1308,7 +1333,7 @@ class ResourceForm(forms.ModelForm):
         return cleaned
 
 
-class ResourceFeedbackForm(forms.ModelForm):
+class ResourceFeedbackForm(PlaceholderMixin, forms.ModelForm):
     """Retour de l'étudiant sur une ressource publiée."""
 
     rating = forms.ChoiceField(
@@ -1364,7 +1389,7 @@ def porte_avertissement(form, compte, sortie):
         ))
 
 
-class CashTransactionForm(forms.ModelForm):
+class CashTransactionForm(PlaceholderMixin, forms.ModelForm):
     # Le service de caisse nomme le refus, l'écran choisit où le montrer.
     CHAMP_DU_REFUS = {
         'solde_insuffisant': 'amount',
@@ -1489,7 +1514,7 @@ class CashTransactionForm(forms.ModelForm):
         return False
 
 
-class CashAccountForm(forms.ModelForm):
+class CashAccountForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = CashAccount
         fields = ['name', 'kind', 'currency', 'opening_balance', 'description', 'active']
@@ -1510,7 +1535,7 @@ class CashAccountForm(forms.ModelForm):
         }
 
 
-class CashAccountAdminForm(forms.ModelForm):
+class CashAccountAdminForm(PlaceholderMixin, forms.ModelForm):
     """Administrer un compte existant : état, découvert, compte de remplacement.
 
     Le nom et le solde d'ouverture ne sont pas de la partie. Le nom sert de clé
@@ -1596,7 +1621,7 @@ class CashAccountAdminForm(forms.ModelForm):
         return compte
 
 
-class CashAdjustForm(forms.Form):
+class CashAdjustForm(PlaceholderMixin, forms.Form):
     """Ajustement de solde : un montant, un sens, un motif — rien d'autre.
 
     Le champ reste volontairement étroit : ce qui se règle ici n'est ni une
@@ -1640,7 +1665,7 @@ class CashAdjustForm(forms.Form):
         return cleaned
 
 
-class CashResetForm(forms.Form):
+class CashResetForm(PlaceholderMixin, forms.Form):
     """Remise à zéro d'une caisse : confirmation explicite et motif obligatoire."""
     motif = forms.CharField(
         label=_('Motif de la réinitialisation'),
@@ -1652,7 +1677,7 @@ class CashResetForm(forms.Form):
         error_messages={'required': _('La réinitialisation d’une caisse demande une confirmation explicite.')})
 
 
-class CashCorrectionForm(forms.Form):
+class CashCorrectionForm(PlaceholderMixin, forms.Form):
     """Rectifier une écriture enregistrée : le chiffre bouge, la ligne reste.
 
     Le compte, le sens et le statut ne se touchent pas ici. Une écriture mise
@@ -1701,7 +1726,7 @@ class CashCorrectionForm(forms.Form):
             })
 
 
-class TransactionCategoryForm(forms.ModelForm):
+class TransactionCategoryForm(PlaceholderMixin, forms.ModelForm):
     """Catégorie nouvelle : un nom et le sens des montants qu'elle range."""
 
     class Meta:
@@ -1717,7 +1742,7 @@ class TransactionCategoryForm(forms.ModelForm):
         }
 
 
-class TransactionCategoryAdminForm(forms.ModelForm):
+class TransactionCategoryAdminForm(PlaceholderMixin, forms.ModelForm):
     """Régler une catégorie existante : le nom s'édite, le sens reste fixé.
 
     Le sens — entrée, sortie, transfert — est ce qui range les écritures déjà
@@ -1738,7 +1763,7 @@ class TransactionCategoryAdminForm(forms.ModelForm):
         }
 
 
-class CashClosureForm(forms.ModelForm):
+class CashClosureForm(PlaceholderMixin, forms.ModelForm):
     class Meta:
         model = CashClosure
         fields = ['account', 'date', 'counted_amount', 'note']
@@ -1836,7 +1861,7 @@ class CourseSessionSelect(forms.Select):
         return option
 
 
-class StudentPaymentForm(forms.Form):
+class StudentPaymentForm(PlaceholderMixin, forms.Form):
     submission_key = forms.CharField(
         max_length=100, widget=forms.HiddenInput,
     )
@@ -2048,7 +2073,7 @@ class StudentPaymentForm(forms.Form):
         return {'period_month': numero, 'period_year': annee}
 
 
-class PaymentMonthsForm(forms.Form):
+class PaymentMonthsForm(PlaceholderMixin, forms.Form):
     """La grille des douze mois : un paiement par mois coché, jamais deux sur le même.
 
     Les lignes de mois ne sont pas des champs déclarés — elles sont portées par
@@ -2196,7 +2221,7 @@ class PaymentMonthsForm(forms.Form):
         return montant if montant > 0 else None
 
 
-class CounterEnrollmentForm(forms.Form):
+class CounterEnrollmentForm(PlaceholderMixin, forms.Form):
     """Inscription courte, avec premier versement facultatif."""
 
     student = forms.ModelChoiceField(
@@ -2445,7 +2470,7 @@ class CounterEnrollmentForm(forms.Form):
         return enrollment
 
 
-class EnrollmentMonthlyPaymentForm(forms.Form):
+class EnrollmentMonthlyPaymentForm(PlaceholderMixin, forms.Form):
     month = forms.ChoiceField(
         label=_("Mois"), choices=MOIS,
         widget=forms.Select(attrs={'class': INPUT_CLASS}),
@@ -2524,7 +2549,7 @@ class EnrollmentMonthlyPaymentForm(forms.Form):
         return cleaned
 
 
-class AcademicYearForm(forms.ModelForm):
+class AcademicYearForm(PlaceholderMixin, forms.ModelForm):
     """L'année académique, posée par la direction.
 
     La cohérence des dates et le choix d'une seule année « en cours » sont écrits
@@ -2550,7 +2575,7 @@ class AcademicYearForm(forms.ModelForm):
 
 
 
-class PlatformSettingForm(forms.ModelForm):
+class PlatformSettingForm(PlaceholderMixin, forms.ModelForm):
     """Les réglages de l'établissement : les mots, la devise et le seuil.
 
     Une seule ligne se modifie, jamais une seconde ne se crée : la contrainte de

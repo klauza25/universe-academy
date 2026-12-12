@@ -13,6 +13,7 @@ from .models import (
     CashAccount, CashClosure, CashTransaction, TransactionCategory,
     PlatformSetting, Conversation, Message,
 )
+from .forms import PlaceholderMixin
 from .utils import log_audit, notifier_changement_statut_bourse
 
 
@@ -78,7 +79,7 @@ class PermissionAdmin(admin.ModelAdmin):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    class CourseForm(forms.ModelForm):
+    class CourseForm(PlaceholderMixin, forms.ModelForm):
         monthly_fee_amount = forms.IntegerField(
             min_value=0,
             label=_("Tarif mensuel"),
@@ -95,7 +96,7 @@ class CourseAdmin(admin.ModelAdmin):
     )
     list_filter = ('domain', 'active')
 
-class FormuleGroupeAdmin(forms.ModelForm):
+class FormuleGroupeAdmin(PlaceholderMixin, forms.ModelForm):
     """La même règle que l'écran Groupes, appliquée ici aussi.
 
     Laisser cette porte ouverte sans elle reviendrait à créer ici un groupe
