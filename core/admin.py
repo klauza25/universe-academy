@@ -400,3 +400,19 @@ admin.site.register(ResourceFeedback)
 admin.site.site_header = _('Univers Academy — administration')
 admin.site.site_title = _('Univers Academy — administration')
 admin.site.index_title = _('Administration technique')
+
+# Page de rapprochement des doublons, greffée sur l'URLconf de l'admin pour
+# rester derrière le filtre `admin_view` (connexion + staff) et exiger en plus
+# le titre de super administrateur dans la vue elle-même.
+from .admin_doublons import urlpatterns as doublons_urlpatterns  # noqa: E402
+
+_admin_get_urls = admin.site.get_urls
+
+
+def _ua_get_urls():
+    return doublons_urlpatterns() + _admin_get_urls()
+
+
+if not getattr(admin.site, '_ua_doublons_patched', False):
+    admin.site.get_urls = _ua_get_urls
+    admin.site._ua_doublons_patched = True

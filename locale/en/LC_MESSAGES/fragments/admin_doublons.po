@@ -1,0 +1,100 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# core/admin_doublons.py et templates/admin/doublons.html
+msgid "Doublons de comptes"
+msgstr "Duplicate accounts"
+
+msgid "Cette opération est réservée au super administrateur."
+msgstr "This operation is reserved for the super administrator."
+
+msgid "Sélectionnez deux comptes valides."
+msgstr "Select two valid accounts."
+
+msgid "Les deux comptes sélectionnés ne forment pas un doublon."
+msgstr "The two selected accounts are not duplicates."
+
+msgid "Un super administrateur ne peut pas être traité comme un doublon."
+msgstr "A super administrator cannot be treated as a duplicate."
+
+msgid ""
+"Compte %(email)s rapproché de %(cible)s : %(paiements)d paiement(s) "
+"transférés."
+msgstr ""
+"Account %(email)s reconciled with %(cible)s: %(paiements)d payment(s) "
+"transferred."
+
+msgid "Cochez la confirmation de suppression définitive."
+msgstr "Tick the permanent deletion confirmation."
+
+msgid ""
+"Ce compte porte des inscriptions ou des paiements : rapprochez-le plutôt que "
+"de le supprimer."
+msgstr ""
+"This account has enrollments or payments: reconcile it rather than deleting "
+"it."
+
+msgid "Compte %(email)s supprimé sans perte de paiement."
+msgstr "Account %(email)s deleted without losing any payment."
+
+msgid "Action inconnue."
+msgstr "Unknown action."
+
+msgid ""
+"Vérifiez les homonymes, cochez le compte à conserver puis le doublon à "
+"traiter. Les paiements sont transférés au compte conservé : aucun encaissement "
+"n'est supprimé."
+msgstr ""
+"Review the matching accounts, tick the account to keep and then the duplicate "
+"to process. Payments are transferred to the kept account: no payment is "
+"deleted."
+
+msgid "Aucun doublon détecté."
+msgstr "No duplicate detected."
+
+msgid "Homonymes exacts"
+msgstr "Exact matches"
+
+msgid "Ressemblances probables"
+msgstr "Likely matches"
+
+msgid "comptes"
+msgstr "accounts"
+
+msgid "Conserver"
+msgstr "Keep"
+
+msgid "Traiter"
+msgstr "Review"
+
+msgid "Compte"
+msgstr "Account"
+
+msgid "Statut"
+msgstr "Status"
+
+msgid "Rôles"
+msgstr "Roles"
+
+msgid "Inscriptions"
+msgstr "Enrollments"
+
+msgid "Paiements"
+msgstr "Payments"
+
+msgid "Total payé"
+msgstr "Total paid"
+
+msgid ""
+"Je confirme la suppression définitive du doublon sélectionné."
+msgstr "I confirm the permanent deletion of the selected duplicate."
+
+msgid "Rapprocher et désactiver le doublon"
+msgstr "Reconcile and disable the duplicate"
+
+msgid "Supprimer définitivement"
+msgstr "Delete permanently"

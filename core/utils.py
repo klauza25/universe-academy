@@ -1,15 +1,16 @@
 import logging
+from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.mail import send_mail
-from django.db.models import Count, IntegerField, OuterRef, Subquery, Sum, Value
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from . import parametres
-from .data_tools import cle_personne
+from .data_tools import cle_personne, niveau_ressemblance
 from .eleves_import import SUFFIXE_SANSDRESSE
 from .models import (
     AccountStatus, AuditLog, CourseSession, Enrollment, Notification, Payment,
@@ -117,6 +118,86 @@ def rapprocher_comptes(compte_reel, compte_importe):
     compte_importe.disabled_at = timezone.now()
     compte_importe.save(update_fields=['account_status', 'disabled_at'])
     return resume
+
+
+def groupes_doublons():
+    """Comptes homonymes à examiner, avec leur situation financière.
+
+    Les homonymes exacts et les ressemblances probables sont regroupés. Chaque
+    compte porte ``nb_inscriptions``, ``nb_paiements`` et ``total_paye`` pour
+    que l'administrateur voie immédiatement où se trouve l'argent avant de
+    choisir le compte à conserver.
+    """
+    comptes = list(
+        User.objects.annotate(
+            nb_inscriptions=Count(
+                'enrollments',
+                filter=~Q(enrollments__status=Enrollment.Status.CANCELLED),
+                distinct=True,
+            ),
+            nb_paiements=Count(
+                'enrollments__payments',
+                filter=Q(
+                    enrollments__payments__status=Payment.Status.COMPLETED
+                ),
+                distinct=True,
+            ),
+            total_paye=Coalesce(
+                Sum(
+                    'enrollments__payments__amount',
+                    filter=Q(
+                        enrollments__payments__status=Payment.Status.COMPLETED
+                    ),
+                ),
+                0,
+            ),
+        ).prefetch_related('roles').order_by('last_name', 'first_name')
+    )
+
+    par_cle = defaultdict(list)
+    for compte in comptes:
+        cle = cle_personne(f'{compte.first_name} {compte.last_name}')
+        if cle:
+            par_cle[cle].append(compte)
+
+    cles = list(par_cle)
+    parent = {cle: cle for cle in cles}
+
+    def racine(cle):
+        while parent[cle] != cle:
+            parent[cle] = parent[parent[cle]]
+            cle = parent[cle]
+        return cle
+
+    for index, cle in enumerate(cles):
+        for autre in cles[index + 1:]:
+            if any(
+                niveau_ressemblance(
+                    f'{membre.first_name} {membre.last_name}',
+                    f'{candidat.first_name} {candidat.last_name}',
+                ) == 'probable'
+                for membre in par_cle[cle]
+                for candidat in par_cle[autre]
+            ):
+                parent[racine(autre)] = racine(cle)
+
+    groupes = defaultdict(list)
+    for cle in cles:
+        groupes[racine(cle)].extend(par_cle[cle])
+
+    resultats = []
+    for membres in groupes.values():
+        if len(membres) < 2:
+            continue
+        exact = len({
+            cle_personne(f'{m.first_name} {m.last_name}') for m in membres
+        }) == 1
+        resultats.append({
+            'type': 'exact' if exact else 'probable',
+            'membres': membres,
+            'total': sum(m.total_paye or 0 for m in membres),
+        })
+    return sorted(resultats, key=lambda groupe: (-groupe['total'], groupe['type']))
 
 
 def compte_reel_a_paiements(prenom, nom):

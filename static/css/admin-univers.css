@@ -375,6 +375,26 @@ body.login #content-main {
     margin: 0;
 }
 
+.ua-doublons-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ua-doublons-table th,
+.ua-doublons-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--hairline-color);
+    text-align: left;
+    vertical-align: top;
+}
+
+.ua-doublons-table th {
+    background: var(--darkened-bg);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
 @media (max-width: 900px) {
     .ua-admin-grille {
         grid-template-columns: 1fr;

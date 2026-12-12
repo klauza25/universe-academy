@@ -6226,3 +6226,42 @@ msgid ""
 msgstr ""
 "Reconcile the imported account %(email)s: transfer its enrollments and "
 "payments to this account before approving."
+
+msgid "Doublons de comptes"
+msgstr "Duplicate accounts"
+
+msgid ""
+"Vérifiez les homonymes, cochez le compte à conserver puis le doublon à "
+"traiter. Les paiements sont transférés au compte conservé : aucun "
+"encaissement n'est supprimé."
+msgstr ""
+"Review the matching accounts, tick the account to keep and then the "
+"duplicate to process. Payments are transferred to the kept account: no "
+"payment is deleted."
+
+msgid "Aucun doublon détecté."
+msgstr "No duplicate detected."
+
+msgid "Homonymes exacts"
+msgstr "Exact matches"
+
+msgid "Ressemblances probables"
+msgstr "Likely matches"
+
+msgid "comptes"
+msgstr "accounts"
+
+msgid "Conserver"
+msgstr "Keep"
+
+msgid "Traiter"
+msgstr "Review"
+
+msgid "Rôles"
+msgstr "Roles"
+
+msgid "Je confirme la suppression définitive du doublon sélectionné."
+msgstr "I confirm the permanent deletion of the selected duplicate."
+
+msgid "Rapprocher et désactiver le doublon"
+msgstr "Reconcile and disable the duplicate"

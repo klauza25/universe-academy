@@ -1,0 +1,74 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<div id="content-main">
+    <h1>{% translate "Doublons de comptes" %}</h1>
+    <p class="help">
+        {% translate "Vérifiez les homonymes, cochez le compte à conserver puis le doublon à traiter. Les paiements sont transférés au compte conservé : aucun encaissement n'est supprimé." %}
+    </p>
+
+    {% if not groupes %}
+    <p>{% translate "Aucun doublon détecté." %}</p>
+    {% endif %}
+
+    {% for groupe in groupes %}
+    <fieldset class="module">
+        <h2>
+            {% if groupe.type == 'exact' %}{% translate "Homonymes exacts" %}{% else %}{% translate "Ressemblances probables" %}{% endif %}
+            — {{ groupe.membres|length }} {% translate "comptes" %}
+        </h2>
+        <form method="post">{% csrf_token %}
+            <table class="ua-doublons-table">
+                <thead>
+                    <tr>
+                        <th>{% translate "Conserver" %}</th>
+                        <th>{% translate "Traiter" %}</th>
+                        <th>{% translate "Compte" %}</th>
+                        <th>{% translate "Statut" %}</th>
+                        <th>{% translate "Rôles" %}</th>
+                        <th>{% translate "Inscriptions" %}</th>
+                        <th>{% translate "Paiements" %}</th>
+                        <th>{% translate "Total payé" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for membre in groupe.membres %}
+                    <tr>
+                        <td><input type="radio" name="conserver" value="{{ membre.pk }}" {% if forloop.first %}checked{% endif %} required></td>
+                        <td><input type="radio" name="doublon" value="{{ membre.pk }}" required></td>
+                        <td>
+                            <strong>{{ membre.get_full_name|default:membre.email }}</strong><br>
+                            <span class="quiet">{{ membre.email }}</span>
+                            {% if membre.internal_code %}<br><span class="quiet">{{ membre.internal_code }}</span>{% endif %}
+                        </td>
+                        <td>{{ membre.get_account_status_display }}</td>
+                        <td>
+                            {% for role in membre.roles.all %}{{ role.label }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+                        </td>
+                        <td>{{ membre.nb_inscriptions }}</td>
+                        <td>{{ membre.nb_paiements }}</td>
+                        <td>{{ membre.total_paye }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <p class="help">
+                <label>
+                    <input type="checkbox" name="confirmation" value="oui">
+                    {% translate "Je confirme la suppression définitive du doublon sélectionné." %}
+                </label>
+            </p>
+            <div class="submit-row">
+                <button type="submit" name="action" value="rapprocher" class="default">
+                    {% translate "Rapprocher et désactiver le doublon" %}
+                </button>
+                <button type="submit" name="action" value="supprimer" class="deletelink">
+                    {% translate "Supprimer définitivement" %}
+                </button>
+            </div>
+        </form>
+    </fieldset>
+    {% endfor %}
+</div>
+{% endblock %}
