@@ -24,7 +24,7 @@ from django.views.decorators.http import require_GET, require_POST
 from .decorators import active_account_required
 from .models import (
     AccountStatus, Conversation, CourseSession, Enrollment, Message,
-    Notification, User,
+    Notification, STAFF_CHAT_ROLES, User,
 )
 from .utils import log_audit
 
@@ -58,13 +58,22 @@ def _peut_lire_groupe(user, session):
     ).exists()
 
 
+def _est_staff(user):
+    """Poste staff encore en service, habilité au canal des réunions."""
+    return user.roles.filter(key__in=STAFF_CHAT_ROLES).exists()
+
+
 def _conversation_pour(user, conversation_id):
     """Fil accessible à l'utilisateur, ou 404 sans révéler son existence."""
     conversation = get_object_or_404(
         Conversation.objects.select_related('group__course'),
         pk=conversation_id,
     )
-    if conversation.est_groupe:
+    if conversation.est_staff:
+        if not _est_staff(user):
+            raise Http404
+        conversation.synchroniser_participants_staff()
+    elif conversation.est_groupe:
         if not _peut_lire_groupe(user, conversation.group):
             raise Http404
         conversation.synchroniser_participants()
@@ -95,6 +104,8 @@ def _conversations_de(user):
         conversation, _ = Conversation.pour_groupe(session)
         if user.is_elevated:
             conversation.participants.add(user)
+    if _est_staff(user):
+        Conversation.pour_staff()
     return Conversation.objects.filter(participants=user).select_related(
         'group__course'
     )
@@ -144,10 +155,15 @@ def conversation_list(request):
             'non_lus': conversation.non_lus_pour(request.user),
         })
 
+    staff_conversation = None
+    if _est_staff(request.user):
+        staff_conversation, _cree = Conversation.pour_staff()
+
     return render(request, 'dashboard/messagerie/liste.html', {
         'fils': fils,
         'destinataires': destinataires,
         'recherche': recherche,
+        'staff_conversation': staff_conversation,
     })
 
 
@@ -187,6 +203,22 @@ def group_conversation(request, session_id):
         log_audit(
             request, 'MESSAGE_GROUP_OPEN', 'Conversation', conversation.id,
             after={'group': str(session.id)},
+        )
+    return redirect(
+        'core:dashboard:messagerie-detail', conversation_id=conversation.id
+    )
+
+
+@active_account_required
+def staff_conversation(request):
+    """Ouvre le canal de l'équipe, réservé aux postes staff actifs."""
+    if not _est_staff(request.user):
+        raise Http404
+    conversation, cree = Conversation.pour_staff()
+    if cree:
+        log_audit(
+            request, 'MESSAGE_STAFF_OPEN', 'Conversation', conversation.id,
+            after={'canal': 'staff'},  # i18n-exempt : métadonnée d'audit sérialisée en JSON
         )
     return redirect(
         'core:dashboard:messagerie-detail', conversation_id=conversation.id

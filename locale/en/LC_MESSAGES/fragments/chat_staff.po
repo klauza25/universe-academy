@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# core/models.py — Conversation.Kind.STAFF et titre du canal
+msgid "Staff — réunions"
+msgstr "Staff — meetings"
+
+# templates/dashboard/messagerie/liste.html
+msgid "Réunions staff"
+msgstr "Staff meetings"
+
+msgid "Canal de l'équipe pour les réunions et les annonces internes."
+msgstr "Team channel for meetings and internal announcements."
+
+msgid "Ouvrir le groupe Staff"
+msgstr "Open the Staff group"

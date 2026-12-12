@@ -38,6 +38,16 @@
     {% endif %}
 </section>
 
+{% if staff_conversation %}
+<section class="ua-card ua-card-pad mt-5">
+    <h2 class="ua-section-title">{% translate "Réunions staff" %}</h2>
+    <p class="ua-muted mt-2">{% translate "Canal de l'équipe pour les réunions et les annonces internes." %}</p>
+    <a href="{% url 'core:dashboard:messagerie-staff' %}" class="ua-btn ua-btn-primary mt-3">
+        {% icon "users" %} {% translate "Ouvrir le groupe Staff" %}
+    </a>
+</section>
+{% endif %}
+
 <section class="ua-card ua-card-pad mt-5">
     <h2 class="ua-section-title">{% translate "Conversations" %}</h2>
     {% if fils %}

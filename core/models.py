@@ -38,6 +38,13 @@ class RoleKey(models.TextChoices):
 # sens ; ils ne sont plus attribuables nulle part et n'ont plus de menu.
 ROLES_DISSOUS = ('COMPTABLE', 'ACCUEIL', 'SECRETAIRE')
 
+# Membres du canal de discussion de l'équipe : tous les postes encore en
+# service, étudiants et postes dissous exclus.
+STAFF_CHAT_ROLES = tuple(
+    cle for cle in RoleKey.values
+    if cle != RoleKey.ETUDIANT and cle not in ROLES_DISSOUS
+)
+
 ROLE_DASHBOARD_ROUTES = {
     'SUPER_ADMIN': 'core:dashboard:super-admin-dashboard',
     'ADMIN': 'core:dashboard:admin-dashboard',
@@ -1269,6 +1276,9 @@ class Conversation(models.Model):
     class Kind(models.TextChoices):
         DIRECT = 'DIRECT', _("Direct")
         GROUP = 'GROUP', _("Groupe")
+        STAFF = 'STAFF', _("Staff")
+
+    CLE_STAFF = 'staff'
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     kind = models.CharField(
@@ -1325,9 +1335,35 @@ class Conversation(models.Model):
         conversation.synchroniser_participants()
         return conversation, cree
 
+    @classmethod
+    def pour_staff(cls):
+        """Canal unique de l'équipe, recalculé depuis les rôles actifs."""
+        conversation, cree = cls.objects.get_or_create(
+            pair_key=cls.CLE_STAFF, defaults={'kind': cls.Kind.STAFF},
+        )
+        if conversation.kind != cls.Kind.STAFF:
+            conversation.kind = cls.Kind.STAFF
+            conversation.save(update_fields=['kind'])
+        conversation.synchroniser_participants_staff()
+        return conversation, cree
+
     @property
     def est_groupe(self):
-        return self.kind == self.Kind.GROUP
+        return self.kind in (self.Kind.GROUP, self.Kind.STAFF)
+
+    @property
+    def est_staff(self):
+        return self.kind == self.Kind.STAFF
+
+    def synchroniser_participants_staff(self):
+        """Aligne les membres du canal sur les postes staff encore actifs."""
+        if not self.est_staff:
+            return
+        membres = User.objects.filter(
+            account_status=AccountStatus.ACTIVE,
+            roles__key__in=STAFF_CHAT_ROLES,
+        ).distinct()
+        self.participants.set(membres)
 
     def synchroniser_participants(self):
         """Aligne les membres du fil sur les inscriptions et formateurs du groupe."""
@@ -1351,6 +1387,8 @@ class Conversation(models.Model):
         return self.participants.exclude(pk=user.pk).first()
 
     def titre_pour(self, user):
+        if self.est_staff:
+            return _("Staff — réunions")
         if self.est_groupe:
             return self.group.display_name if self.group_id else _("Groupe")
         autre = self.interlocuteur(user)

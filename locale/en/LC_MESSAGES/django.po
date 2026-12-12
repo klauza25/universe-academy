@@ -6265,3 +6265,15 @@ msgstr "I confirm the permanent deletion of the selected duplicate."
 
 msgid "Rapprocher et désactiver le doublon"
 msgstr "Reconcile and disable the duplicate"
+
+msgid "Staff — réunions"
+msgstr "Staff — meetings"
+
+msgid "Réunions staff"
+msgstr "Staff meetings"
+
+msgid "Canal de l'équipe pour les réunions et les annonces internes."
+msgstr "Team channel for meetings and internal announcements."
+
+msgid "Ouvrir le groupe Staff"
+msgstr "Open the Staff group"
