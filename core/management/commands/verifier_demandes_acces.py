@@ -9,6 +9,7 @@ import re
 import unicodedata
 from collections import defaultdict
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db.models import Sum
 
@@ -102,7 +103,8 @@ class Command(BaseCommand):
             for signalement in signalements:
                 self.stdout.write(f"    - {signalement}")
             self.stdout.write(
-                f"    fiche : /admin/core/accessrequest/{demande.id}/change/")
+                f"    fiche : /{settings.ADMIN_URL_PREFIX}core/accessrequest/"
+                f"{demande.id}/change/")
 
         self.stdout.write(
             f"\n{signales} demande(s) à examiner sur "

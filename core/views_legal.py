@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -22,7 +23,7 @@ def robots_txt(request):
         'User-agent: *',
         'Allow: /',
         'Disallow: /dashboard/',
-        'Disallow: /admin/',
+        f'Disallow: /{settings.ADMIN_URL_PREFIX}',
         f'Sitemap: {sitemap_url}',
         '',
     ))

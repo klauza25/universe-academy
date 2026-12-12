@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.shortcuts import redirect
 from .models import AccountStatus
 
@@ -38,7 +39,7 @@ class AccountStatusMiddleware:
                     break
 
             is_static = path.startswith('/static/') or path.startswith('/media/')
-            is_admin = path.startswith('/admin/')
+            is_admin = path.startswith('/' + settings.ADMIN_URL_PREFIX)
             is_documents = path.startswith('/documents/')
 
             if not is_public and not is_static and not is_admin and not is_documents:

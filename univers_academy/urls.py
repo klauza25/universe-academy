@@ -7,7 +7,7 @@ from django.urls import include, path, re_path
 # Scholarship documents and expense receipts live under media/private/ and
 # must only be reachable through the authenticated serve_private_file view.
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path(settings.ADMIN_URL_PREFIX, admin.site.urls),
     path('i18n/', include('django.conf.urls.i18n')),
     path('', include('core.urls')),
     # Certains hébergeurs (AlwaysData en uWSGI) ne servent pas /static/ :

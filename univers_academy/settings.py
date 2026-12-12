@@ -111,6 +111,10 @@ TIME_ZONE = os.getenv('TIME_ZONE', 'Africa/Brazzaville')
 USE_I18N = True
 USE_TZ = True
 
+# Adresse de l'administration technique : un chemin discret, appliqué à toute
+# l'URLconf de Django admin (le namespace `admin:` reste inchangé).
+ADMIN_URL_PREFIX = os.getenv('ADMIN_URL_PREFIX', 'adklaus@/')
+
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'

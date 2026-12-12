@@ -1,4 +1,5 @@
 """Tests de l'écran d'administration des doublons de comptes."""
+from django.conf import settings
 from django.urls import reverse
 
 from core.models import (
@@ -9,7 +10,7 @@ from .base import BusinessTestBase
 
 
 class AdminDoublonsTests(BusinessTestBase):
-    URL = '/admin/doublons/'
+    URL = '/' + settings.ADMIN_URL_PREFIX + 'doublons/'
 
     def setUp(self):
         super().setUp()
@@ -40,6 +41,8 @@ class AdminDoublonsTests(BusinessTestBase):
 
     def test_l_url_admin_est_resolvable_et_reservee_au_super_admin(self):
         self.assertEqual(reverse('admin:ua-admin-doublons'), self.URL)
+        self.assertEqual(reverse('admin:index'), '/adklaus@/')
+        self.assertEqual(self.client.get('/admin/').status_code, 404)
 
         page = self.client_for(self.super_admin).get(self.URL)
         self.assertEqual(page.status_code, 200)
