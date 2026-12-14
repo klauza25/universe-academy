@@ -55,6 +55,9 @@
     <div class="ua-main">
         <header class="ua-topbar">
             <div class="ua-topbar-actions">
+                <button class="ua-icon-btn ua-burger" type="button" onclick="uaToggleSidebar()" aria-label="{% translate 'Ouvrir le menu' %}">
+                    {% icon "menu" %}
+                </button>
                 <button type="button" class="ua-icon-btn" data-ua-back
                         data-fallback="{% url 'core:dashboard:dashboard-router' %}"
                         title="{% translate 'Revenir en arrière' %}"
@@ -65,9 +68,6 @@
                         title="{% translate 'Actualiser' %}"
                         aria-label="{% translate 'Actualiser' %}">
                     {% icon "refresh-cw" %}
-                </button>
-                <button class="ua-icon-btn ua-burger" type="button" onclick="uaToggleSidebar()" aria-label="{% translate 'Ouvrir le menu' %}">
-                    {% icon "menu" %}
                 </button>
             </div>
 
