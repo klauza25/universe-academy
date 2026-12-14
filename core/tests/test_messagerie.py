@@ -234,10 +234,9 @@ class MessagerieTest(BusinessTestBase):
             self.detail_url(conversation)
         )
 
-        horodatage = timezone.localtime(
-            message.created_at
-        ).strftime('%d/%m/%Y %H:%M')
-        self.assertContains(response, horodatage)
+        localise = timezone.localtime(message.created_at)
+        self.assertContains(response, localise.strftime('%d/%m/%Y'))
+        self.assertContains(response, localise.strftime('%H:%M'))
         self.assertContains(response, '· Lu')
 
     def test_message_non_lu_affiche_envoye(self):

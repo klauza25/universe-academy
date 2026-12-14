@@ -1848,6 +1848,45 @@ html[data-theme="dark"] [style*="background:#fff"] { background-color: var(--ua-
     overflow: hidden;
 }
 
+.ua-chat-liste-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 14px 18px 10px;
+    background: var(--ua-surface);
+    border-bottom: 1px solid var(--ua-line);
+}
+
+.ua-chat-liste-head input {
+    width: 100%;
+    margin-top: 10px;
+    border: 1px solid var(--ua-line);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    background: var(--ua-surface-2);
+    color: var(--ua-ink);
+}
+
+#ua-chat-liste-fils {
+    max-height: min(62vh, 620px);
+    overflow-y: auto;
+}
+
+.ua-chat-liste-vide {
+    padding: 18px;
+}
+
+.ua-chat-aside {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+.ua-chat-staff-carte {
+    border-color: var(--ua-brand);
+}
+
 .ua-chat-liste-titre {
     padding: 16px 18px 10px;
     font-size: 0.78rem;
@@ -1956,6 +1995,39 @@ html[data-theme="dark"] [style*="background:#fff"] { background-color: var(--ua-
     color: var(--ua-muted);
 }
 
+.ua-chat-jour {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 2px 0;
+    color: var(--ua-muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.ua-chat-jour::before,
+.ua-chat-jour::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ua-line);
+}
+
+.ua-chat-auteur {
+    display: inline-grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0 0 6px;
+    border-radius: 50%;
+    background: var(--ua-brand);
+    color: #fff;
+    font-size: 0.62rem;
+    font-weight: 800;
+}
+
 .ua-chat-bulle {
     align-self: flex-start;
     max-width: min(78%, 560px);
@@ -2019,10 +2091,15 @@ html[data-theme="dark"] [style*="background:#fff"] { background-color: var(--ua-
 }
 
 .ua-chat-compose {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 12px;
     margin-top: 14px;
+    padding-top: 10px;
+    background: var(--ua-surface);
 }
 
 .ua-chat-compose .ua-btn {
@@ -2087,5 +2164,9 @@ html[data-theme="dark"] [style*="background:#fff"] { background-color: var(--ua-
     .ua-chat-fil {
         height: 46vh;
         padding: 14px;
+    }
+
+    #ua-chat-liste-fils {
+        max-height: 42vh;
     }
 }

@@ -17,13 +17,21 @@
         {% vignette interlocuteur "ua-avatar ua-avatar-sm" %}
         {% endif %}
         <div class="ua-chat-entete-texte">
-            <p class="ua-chat-entete-nom">{{ titre }}</p>
-            <p class="ua-chat-entete-sous">{% if est_groupe %}{% translate "Conversation de groupe" %}{% else %}{% translate "Conversation privée" %}{% endif %}</p>
+            <p class="ua-chat-entete-nom">
+                {{ titre }}
+                {% if conversation.est_staff %}<span class="ua-badge ua-badge-indigo ml-1">{% translate "Staff" %}</span>{% endif %}
+            </p>
+            <p class="ua-chat-entete-sous">
+                {% if conversation.est_staff %}{% translate "Canal de l'équipe" %}
+                {% elif est_groupe %}{% translate "Conversation de groupe" %}
+                {% else %}{% translate "Conversation privée" %}{% endif %}
+            </p>
         </div>
         <a href="{% url 'core:dashboard:messagerie' %}" class="ua-chat-entete-retour">{% translate "← Toutes les conversations" %}</a>
     </header>
 
     <div id="ua-chat-fil" class="ua-chat-fil"
+         data-est-groupe="{% if est_groupe %}1{% else %}0{% endif %}"
          data-poll-url="{% url 'core:dashboard:messagerie-poll' conversation.id %}"
          data-signature="{{ messages|length }}:{{ messages.last.id|default_if_none:'' }}:{{ nb_lus }}"
          data-vide-label="{% translate 'Aucun message. Envoyez le premier !' %}"
@@ -32,10 +40,16 @@
          data-envoye-label="{% translate 'Envoyé' %}"
          data-confirmation-suppression="{% translate 'Supprimer ce message ? Cette action est définitive.' %}">
         {% for message in messages %}
+        {% ifchanged message.created_at|date:"d/m/Y" %}
+        <div class="ua-chat-jour"><span>{{ message.created_at|date:"d/m/Y" }}</span></div>
+        {% endifchanged %}
         <article class="ua-chat-bulle {% if message.sender_id == request.user.pk %}mien{% endif %}">
+            {% if est_groupe and message.sender_id != request.user.pk %}
+            <span class="ua-chat-auteur" title="{{ message.sender.display_label }}">{{ message.sender.initials }}</span>
+            {% endif %}
             <p class="ua-chat-corps">{{ message.body }}</p>
             <div class="ua-chat-pied">
-                <span class="ua-chat-meta">{{ message.sender.display_label }} — {{ message.created_at|date:"d/m/Y H:i" }}{% if message.sender_id == request.user.pk %} · {% if message.read_at %}{% translate "Lu" %}{% else %}{% translate "Envoyé" %}{% endif %}{% endif %}</span>
+                <span class="ua-chat-meta">{{ message.sender.display_label }} — {{ message.created_at|date:"H:i" }}{% if message.sender_id == request.user.pk %} · {% if message.read_at %}{% translate "Lu" %}{% else %}{% translate "Envoyé" %}{% endif %}{% endif %}</span>
                 {% if message.sender_id == request.user.pk %}
                 <form method="post" class="ua-chat-suppr-form" action="{% url 'core:dashboard:messagerie-delete' conversation.id message.id %}">
                     {% csrf_token %}
@@ -85,5 +99,5 @@
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="{% static 'js/messagerie.js' %}?v=20261123-confort2"></script>
+<script src="{% static 'js/messagerie.js' %}?v=20261214-chat"></script>
 {% endblock %}

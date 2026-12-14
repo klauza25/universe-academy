@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Univers Academy\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en\n"
+
+# templates/dashboard/messagerie/liste.html
+msgid "Filtrer les conversations"
+msgstr "Filter conversations"
+
+msgid "Rechercher une conversation…"
+msgstr "Search a conversation…"
+
+msgid ""
+"Vous n'avez pas encore de conversation. Recherchez une personne ci-contre "
+"pour commencer."
+msgstr ""
+"You don't have any conversation yet. Search for a person on the side to "
+"start one."
+
+# templates/dashboard/messagerie/fil.html
+msgid "Canal de l'équipe"
+msgstr "Team channel"

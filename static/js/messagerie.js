@@ -49,9 +49,39 @@
         });
     }
 
+    const estGroupe = fil.dataset.estGroupe === '1';
+
+    const separateurJour = (date) => {
+        const jour = document.createElement('div');
+        jour.className = 'ua-chat-jour';
+        const texte = document.createElement('span');
+        texte.textContent = date;
+        jour.append(texte);
+        fil.dataset.derniereDate = date;
+        return jour;
+    };
+
+    const initialesDe = (nom) => nom.split(/\s+/).filter(Boolean)
+        .slice(0, 2).map((mot) => mot[0]).join('').toUpperCase();
+
     const formule = (message) => {
+        const elements = [];
+        const horodatage = message.heure || '';
+        const date = horodatage.slice(0, 10);
+        const heure = horodatage.length > 10 ? horodatage.slice(11) : horodatage;
+        if (date && date !== fil.dataset.derniereDate) {
+            elements.push(separateurJour(date));
+        }
+
         const article = document.createElement('article');
         article.className = 'ua-chat-bulle' + (message.mien ? ' mien' : '');
+        if (estGroupe && !message.mien) {
+            const auteur = document.createElement('span');
+            auteur.className = 'ua-chat-auteur';
+            auteur.textContent = initialesDe(message.auteur || '');
+            auteur.title = message.auteur || '';
+            article.append(auteur);
+        }
 
         const corps = document.createElement('p');
         corps.className = 'ua-chat-corps';
@@ -62,7 +92,7 @@
 
         const meta = document.createElement('span');
         meta.className = 'ua-chat-meta';
-        let texteMeta = message.auteur + ' — ' + message.heure;
+        let texteMeta = message.auteur + ' — ' + heure;
         if (message.mien) {
             texteMeta += ' · ' + (message.lu ? luLabel : envoyeLabel);
         }
@@ -77,7 +107,8 @@
         }
 
         article.append(corps, pied);
-        return article;
+        elements.push(article);
+        return elements;
     };
 
     const actualise = async () => {
@@ -87,18 +118,26 @@
             const donnees = await reponse.json();
             if (donnees.signature === fil.dataset.signature) return;
             fil.dataset.signature = donnees.signature;
-            fil.replaceChildren(...(donnees.messages.length
-                ? donnees.messages.map(formule)
-                : [Object.assign(document.createElement('p'), {
+            fil.dataset.derniereDate = '';
+            const rendus = [];
+            donnees.messages.forEach((message) => {
+                formule(message).forEach((element) => rendus.push(element));
+            });
+            if (!rendus.length) {
+                rendus.push(Object.assign(document.createElement('p'), {
                     className: 'ua-chat-vide',
                     textContent: videLabel,
-                })]));
+                }));
+            }
+            fil.replaceChildren(...rendus);
             fil.scrollTop = fil.scrollHeight;
         } catch (e) {
             // Silence volontaire : le formulaire reste utilisable.
         }
     };
 
+    const dernierJour = fil.querySelector('.ua-chat-jour span');
+    if (dernierJour) fil.dataset.derniereDate = dernierJour.textContent;
     fil.scrollTop = fil.scrollHeight;
     setInterval(actualise, 7000);
 })();

@@ -5265,12 +5265,6 @@ msgstr "No active user matches this search."
 msgid "Aucun message pour le moment."
 msgstr "No messages yet."
 
-msgid ""
-"Vous n'avez pas encore de conversation. Recherchez une personne ci-dessus "
-"pour commencer."
-msgstr ""
-"You don't have any conversation yet. Search for a person above to start."
-
 msgid "Les nouveaux messages apparaissent automatiquement."
 msgstr "New messages appear automatically."
 
@@ -6277,3 +6271,19 @@ msgstr "Team channel for meetings and internal announcements."
 
 msgid "Ouvrir le groupe Staff"
 msgstr "Open the Staff group"
+
+msgid "Filtrer les conversations"
+msgstr "Filter conversations"
+
+msgid "Rechercher une conversation…"
+msgstr "Search a conversation…"
+
+msgid ""
+"Vous n'avez pas encore de conversation. Recherchez une personne ci-contre "
+"pour commencer."
+msgstr ""
+"You don't have any conversation yet. Search for a person on the side to "
+"start one."
+
+msgid "Canal de l'équipe"
+msgstr "Team channel"
